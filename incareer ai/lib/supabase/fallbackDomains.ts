@@ -1,4 +1,5 @@
 import { ADDITIONAL_DOMAIN_SLUGS, mockDomains } from '@/data/mockData';
+import { getCatalogTasksForSlug } from '@/lib/domainTasksCatalog';
 import type { DomainRow } from '@/lib/supabase/types';
 
 const fallbackIconBySlug: Record<(typeof ADDITIONAL_DOMAIN_SLUGS)[number], string> = {
@@ -41,7 +42,14 @@ export function getFallbackDomainRows(): DomainRow[] {
           skill_name: skill,
           display_order: skillIndex + 1,
         })),
-        tasks: [],
+        tasks: getCatalogTasksForSlug(slug).map((task) => ({
+          id: `${id}-task-${task.task_number}`,
+          title: task.title,
+          task_number: task.task_number,
+          short_description: task.short_description,
+          difficulty: task.difficulty,
+          estimated_hours: task.estimated_hours,
+        })),
       };
     });
 }

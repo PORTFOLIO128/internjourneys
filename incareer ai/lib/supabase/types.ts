@@ -45,6 +45,7 @@ export interface GuideResource {
 
 export interface TaskGuide {
   overview?: string;
+  expected_output?: string;
   learning_objectives?: string[];
   prerequisites?: string[];
   steps?: GuideStep[];
@@ -123,7 +124,10 @@ export function mapStudentTask(row: StudentTaskRow): Task {
     status: statusMap[row.status],
     internshipStatus: row.status,
     submittedOnTrack: row.status === 'VERIFIED',
+    shortDescription: task.short_description || undefined,
     description: task.description,
+    difficulty: task.difficulty || undefined,
+    estimatedHours: task.estimated_hours ?? undefined,
     learningObjective: task.learning_objective || undefined,
     prerequisites: task.prerequisites || undefined,
     guide: task.guide,

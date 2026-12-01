@@ -11,11 +11,15 @@ export interface Task {
   status: TaskStatus;
   internshipStatus?: 'AVAILABLE' | 'IN_PROGRESS' | 'SUBMITTED' | 'VERIFICATION_PENDING' | 'VERIFIED' | 'REJECTED';
   submittedOnTrack?: boolean;
+  shortDescription?: string;
   description: string;
+  difficulty?: string;
+  estimatedHours?: number;
   learningObjective?: string;
   prerequisites?: string;
   guide?: {
     overview?: string;
+    expected_output?: string;
     learning_objectives?: string[];
     prerequisites?: string[];
     steps?: { step: number; title: string; description: string }[];

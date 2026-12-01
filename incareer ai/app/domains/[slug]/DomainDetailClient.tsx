@@ -89,8 +89,8 @@ export default function DomainDetailClient({ domain }: { domain: DomainRow }) {
             </div>
             <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4">
               <CheckCircle2 className="w-4 h-4 text-indigo-600 mb-2" />
-              <p className="text-[11px] uppercase font-bold text-slate-400">Tasks</p>
-              <p className="text-sm font-extrabold text-slate-900">{domain.tasks?.length || 0} Practical Tasks</p>
+              <p className="text-[11px] uppercase font-bold text-slate-400">Projects</p>
+              <p className="text-sm font-extrabold text-slate-900">{domain.tasks?.length || 0} Guided Projects</p>
             </div>
             <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4">
               <Signal className="w-4 h-4 text-indigo-600 mb-2" />
@@ -113,19 +113,45 @@ export default function DomainDetailClient({ domain }: { domain: DomainRow }) {
           </div>
 
           <div className="lg:col-span-2 bg-white rounded-3xl border border-slate-200 p-6 shadow-card space-y-5">
-            <h2 className="text-lg font-extrabold text-slate-900">Task Roadmap</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-extrabold text-slate-900">Step-by-Step Project Roadmap</h2>
+              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                Beginner-friendly · Full How-To Guides Inside
+              </span>
+            </div>
             <div className="space-y-3">
-              {domain.tasks?.map((task) => (
-                <div key={task.id} className="flex gap-4 rounded-2xl border border-slate-100 bg-slate-50 p-4">
-                  <span className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-xs font-extrabold shrink-0">
-                    {task.task_number}
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-extrabold text-slate-900">{task.title}</h3>
-                    <p className="text-xs text-slate-600 leading-relaxed mt-1">{task.short_description}</p>
+              {domain.tasks?.map((task) => {
+                const isQuickWin = typeof task.estimated_hours === 'number' && task.estimated_hours <= 2;
+                return (
+                  <div key={task.id} className="flex gap-4 rounded-2xl border border-slate-100 bg-slate-50 p-4">
+                    <span className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-xs font-extrabold shrink-0">
+                      {task.task_number}
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-extrabold text-slate-900">{task.title}</h3>
+                        {task.difficulty && (
+                          <span className="rounded-full bg-white border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                            {task.difficulty === 'Advanced' ? 'Capstone' : task.difficulty}
+                          </span>
+                        )}
+                        {task.estimated_hours && (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              isQuickWin
+                                ? 'bg-emerald-50 border border-emerald-200 text-emerald-700'
+                                : 'bg-indigo-50 border border-indigo-100 text-indigo-700'
+                            }`}
+                          >
+                            {isQuickWin ? `~${task.estimated_hours} hrs Quick Start` : `~${task.estimated_hours} hrs`}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed">{task.short_description}</p>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>
