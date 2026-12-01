@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -22,7 +22,16 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [resetSuccess, setResetSuccess] = useState(false);
   const shouldReduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('reset') === 'success') {
+      setResetSuccess(true);
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -129,6 +138,12 @@ export default function LoginPage() {
               </p>
             </motion.div>
 
+            {resetSuccess && (
+              <div role="status" className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800">
+                Password updated successfully. Sign in with your new password.
+              </div>
+            )}
+
             <motion.form {...fadeUp(0.12)} onSubmit={handleSubmit} className="space-y-4">
               {/* Email */}
               <div className="space-y-1">
@@ -155,9 +170,12 @@ export default function LoginPage() {
                   <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700">
                     Password
                   </label>
-                  <a href="#" className="text-[11px] font-bold text-[#1D61FF] hover:underline">
+                  <Link
+                    href={email.trim() ? `/forgot-password?email=${encodeURIComponent(email.trim())}` : '/forgot-password'}
+                    className="text-[11px] font-bold text-[#1D61FF] hover:underline"
+                  >
                     Forgot password?
-                  </a>
+                  </Link>
                 </div>
                 <div className="relative group">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3 transition-colors group-focus-within:text-[#1D61FF]" />
