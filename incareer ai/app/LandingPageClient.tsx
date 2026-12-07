@@ -462,77 +462,63 @@ export default function LandingPageClient({
             </div>
 
             {/* Right Column Visual: User Provided Video */}
-            <motion.div
-              initial={shouldReduceMotion ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.65, delay: 0.2, ease: 'easeOut' }}
-              className="lg:col-span-6 relative flex items-center justify-center"
-            >
+            <div className="lg:col-span-6 relative flex items-center justify-center">
 
               <div className="absolute inset-0 bg-gradient-to-tr from-blue-100/50 via-indigo-100/40 to-blue-50 rounded-full blur-2xl transform scale-95 pointer-events-none" />
 
               <div className="relative w-full max-w-xl">
-                <motion.span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -left-5 bottom-[22%] z-10 hidden h-9 w-9 rounded-full border-[6px] border-blue-300/70 bg-white/70 shadow-md sm:block"
-                  animate={shouldReduceMotion ? undefined : { y: [0, -12, 0], scale: [1, 1.08, 1] }}
-                  transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut', delay: 0.3 }}
-                />
-                <motion.span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-[8%] -top-5 z-10 hidden h-7 w-7 rotate-12 rounded-lg bg-amber-300/90 shadow-md sm:block"
-                  animate={shouldReduceMotion ? undefined : { y: [0, 9, 0], rotate: [12, 35, 12] }}
-                  transition={{ duration: 3.8, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
-                />
+                <div className="mb-1 flex justify-center gap-2 sm:gap-4">
+                  <motion.div
+                    animate={shouldReduceMotion ? undefined : { y: [0, -4, 0] }}
+                    transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
+                    className="pointer-events-none flex flex-col items-center"
+                  >
+                    <div className="flex h-[4.5rem] w-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl border border-blue-100 bg-white/95 p-1.5 text-center text-blue-950 shadow-lg shadow-blue-900/10 sm:h-24 sm:w-24 sm:gap-1.5 sm:p-2">
+                      <Users className="h-4 w-4 text-[#1D61FF] sm:h-5 sm:w-5" />
+                      <span className="text-[10px] font-black leading-none sm:text-xs">10,000+</span>
+                      <span className="text-[8px] font-bold leading-tight text-slate-600 sm:text-[9px]">Internship completions</span>
+                    </div>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 sm:h-6 sm:w-6">
+                      <path d="M12 1v17m-4-4 4 4 4-4" fill="none" stroke="#93B4FF" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
+                    </svg>
+                  </motion.div>
 
-                <motion.div
-                  initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.94 }}
-                  animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: [0, -7, 0], scale: [1, 1.02, 1] }}
-                  transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
-                  className="pointer-events-none absolute -left-1 top-[5%] z-20 sm:-left-5 sm:-top-4"
-                >
-                  <div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/95 px-3 py-2 text-[10px] font-extrabold text-slate-800 shadow-lg sm:px-4 sm:py-2.5 sm:text-[11px]">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[#1D61FF] sm:h-8 sm:w-8">
-                      <Users className="h-4 w-4" />
-                    </span>
-                    <span>10,000+ Internship Completions</span>
-                  </div>
-                </motion.div>
-
-                <motion.div
-                  initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.94 }}
-                  animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: [0, 8, 0], rotate: [0, 1, 0] }}
-                  transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
-                  className="pointer-events-none absolute -right-1 top-[39%] z-20 sm:-right-4 sm:top-[42%]"
-                >
-                  <div className="inline-flex items-center gap-2 rounded-2xl border border-amber-200 bg-white/95 px-3 py-2 text-amber-950 shadow-lg sm:gap-2.5 sm:px-4 sm:py-2.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-amber-50 sm:h-8 sm:w-8">
+                  <motion.div
+                    animate={shouldReduceMotion ? undefined : { y: [0, 4, 0] }}
+                    transition={{ duration: 4.6, repeat: Infinity, ease: 'easeInOut', delay: 0.3 }}
+                    className="pointer-events-none flex flex-col items-center"
+                  >
+                    <div className="flex h-[4.5rem] w-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl border border-amber-200 bg-white/95 p-1.5 text-center text-amber-950 shadow-lg shadow-amber-900/10 sm:h-24 sm:w-24 sm:gap-1.5 sm:p-2">
                       <Image
                         src="/assets/msme.png"
                         alt=""
                         aria-hidden="true"
                         width={28}
                         height={28}
-                        className="h-6 w-6 object-contain sm:h-7 sm:w-7"
+                        className="h-5 w-5 object-contain sm:h-6 sm:w-6"
                       />
-                    </span>
-                    <span className="text-[10px] font-extrabold leading-tight sm:text-[11px]">MSME Registered</span>
-                  </div>
-                </motion.div>
+                      <span className="text-[9px] font-extrabold leading-tight sm:text-[10px]">MSME Registered</span>
+                    </div>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 sm:h-6 sm:w-6">
+                      <path d="M12 1v17m-4-4 4 4 4-4" fill="none" stroke="#F0C66A" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
+                    </svg>
+                  </motion.div>
 
-                <motion.div
-                  initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.94 }}
-                  animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: [0, -6, 0], rotate: [0, -1.5, 0] }}
-                  transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut', delay: 0.8 }}
-                  className="pointer-events-none absolute bottom-[14%] left-[34%] z-20 sm:left-[38%]"
-                >
-                  <div className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-white/95 px-3 py-2 text-emerald-900 shadow-lg sm:gap-2.5 sm:px-4 sm:py-2.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 sm:h-8 sm:w-8">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                    </span>
-                    <span className="text-[10px] font-extrabold leading-tight sm:text-[11px]">100% Free Internship</span>
-                  </div>
-                </motion.div>
+                  <motion.div
+                    animate={shouldReduceMotion ? undefined : { y: [0, -4, 0] }}
+                    transition={{ duration: 4.4, repeat: Infinity, ease: 'easeInOut', delay: 0.6 }}
+                    className="pointer-events-none flex flex-col items-center"
+                  >
+                    <div className="flex h-[4.5rem] w-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl border border-emerald-100 bg-white/95 p-1.5 text-center text-emerald-950 shadow-lg shadow-emerald-900/10 sm:h-24 sm:w-24 sm:gap-1.5 sm:p-2">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600 sm:h-5 sm:w-5" />
+                      <span className="text-[10px] font-black leading-none sm:text-xs">100% Free</span>
+                      <span className="text-[8px] font-bold leading-tight text-slate-600 sm:text-[9px]">Virtual internship</span>
+                    </div>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 sm:h-6 sm:w-6">
+                      <path d="M12 1v17m-4-4 4 4 4-4" fill="none" stroke="#70C7A0" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
+                    </svg>
+                  </motion.div>
+                </div>
 
                 {/* Provided internship video */}
                 <div
@@ -587,7 +573,7 @@ export default function LandingPageClient({
 
               </div>
 
-            </motion.div>
+            </div>
 
           </div>
         </div>
