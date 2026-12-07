@@ -32,6 +32,10 @@ import {
   Minimize,
 } from 'lucide-react';
 
+const INTERNSHIP_VIDEO_SOURCE = process.env.NODE_ENV === 'production'
+  ? 'https://media.githubusercontent.com/media/PORTFOLIO128/internjourneys/main/public/assets/1206%285%29.mp4'
+  : '/assets/1206(5).mp4';
+
 export default function LandingPageClient({
   initialBatchStartDate,
 }: {
@@ -537,7 +541,6 @@ export default function LandingPageClient({
                 >
                   <video
                     ref={videoRef}
-                    src="/assets/1206(5).mp4"
                     autoPlay
                     muted={isVideoMuted}
                     loop
@@ -548,7 +551,9 @@ export default function LandingPageClient({
                     onPause={() => setIsVideoPlaying(false)}
                     onVolumeChange={(event) => setIsVideoMuted(event.currentTarget.muted)}
                     className="video-player__video block max-h-[460px] w-full cursor-pointer object-cover"
-                  />
+                  >
+                    <source src={INTERNSHIP_VIDEO_SOURCE} type="video/mp4" />
+                  </video>
                   <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 bg-gradient-to-t from-black/75 to-transparent px-4 pb-4 pt-10">
                     <button
                       type="button"
