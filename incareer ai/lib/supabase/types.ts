@@ -114,6 +114,7 @@ export function mapStudentTask(row: StudentTaskRow): Task {
   return {
     id: row.id,
     taskId: task.id,
+    taskSlug: task.slug,
     taskNumber: task.task_number,
     title: task.title,
     dueDate: row.status === 'VERIFICATION_PENDING' || row.status === 'SUBMITTED'

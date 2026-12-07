@@ -47,10 +47,89 @@ export async function createInternshipEnrollment(domainId: string) {
   return data;
 }
 
+export async function advanceStudentToNextDomain(domainId: string) {
+  const { data, error } = await supabase.rpc('advance_student_to_next_domain', {
+    p_requested_domain_id: domainId,
+  });
+
+  if (error) throw error;
+  return data as string;
+}
+
+export interface StudentInternshipRecord {
+  id: string;
+  domain_id: string | null;
+  status: 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
+  start_date: string;
+  created_at: string;
+  domains: { name: string; slug: string } | { name: string; slug: string }[] | null;
+  domain_name: string | null;
+  certificate_status: string | null;
+}
+
+export async function getStudentInternships() {
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+  if (!session) throw new Error('Please sign in to view your internships.');
+
+  const { data, error } = await supabase
+    .from('internship_enrollments')
+    .select('id, domain_id, status, start_date, created_at, domains(name, slug)')
+    .eq('student_id', session.user.id)
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  const enrollments = (data || []) as Omit<StudentInternshipRecord, 'domain_name' | 'certificate_status'>[];
+  if (!enrollments.length) return [];
+
+  const { data: certificates, error: certificatesError } = await supabase
+    .from('certificates')
+    .select('enrollment_id, status')
+    .eq('student_id', session.user.id)
+    .in('enrollment_id', enrollments.map((enrollment) => enrollment.id));
+
+  if (certificatesError) throw certificatesError;
+
+  const certificateStatusByEnrollment = new Map<string, string>();
+  for (const certificate of certificates || []) {
+    if (certificate.enrollment_id) {
+      certificateStatusByEnrollment.set(certificate.enrollment_id, certificate.status);
+    }
+  }
+
+  return enrollments.map((enrollment) => {
+    const relatedDomain = Array.isArray(enrollment.domains)
+      ? enrollment.domains[0]
+      : enrollment.domains;
+
+    return {
+      ...enrollment,
+      domain_name: relatedDomain?.name || null,
+      certificate_status: certificateStatusByEnrollment.get(enrollment.id) || null,
+    };
+  });
+}
+
 export async function getStudentTasks() {
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+  if (!session) throw new Error('Please sign in to view your internship tasks.');
+
+  const { data: enrollment, error: enrollmentError } = await supabase
+    .from('internship_enrollments')
+    .select('id')
+    .eq('student_id', session.user.id)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (enrollmentError) throw enrollmentError;
+  if (!enrollment) return [];
+
   const { data, error } = await supabase
     .from('student_tasks')
     .select('*, tasks(*)')
+    .eq('enrollment_id', enrollment.id)
     .order('created_at', { ascending: true });
 
   if (error) throw error;
@@ -62,6 +141,14 @@ export async function submitStudentTask(studentTaskId: string, submission: { url
     target_student_task_id: studentTaskId,
     p_submission_url: submission.url || null,
     p_submission_text: submission.text || null,
+  });
+
+  if (error) throw error;
+}
+
+export async function completeOfferLetterSharingTask(studentTaskId: string) {
+  const { error } = await supabase.rpc('complete_offer_letter_sharing_task', {
+    target_student_task_id: studentTaskId,
   });
 
   if (error) throw error;
@@ -168,6 +255,13 @@ interface AdminStudentOverviewRow {
   graduation_year: string | null;
 }
 
+interface AdminStudentDomainProgressRow {
+  student_id: string;
+  domain_count: number;
+  completed_domain_count: number;
+  domain_names: string[] | null;
+}
+
 interface AdminSubmissionOverviewRow {
   id: string;
   student_name: string | null;
@@ -214,9 +308,22 @@ export async function getAdminPlatformStats(): Promise<PlatformStats> {
 }
 
 export async function getAdminStudents(): Promise<UserProfile[]> {
-  const { data, error } = await supabase.rpc('admin_student_overview');
-  if (error) throw error;
-  const rows = unwrap<AdminStudentOverviewRow[] | null>(data, 'admin_student_overview') || [];
+  const [overviewResponse, progressResponse] = await Promise.all([
+    supabase.rpc('admin_student_overview'),
+    supabase.rpc('admin_student_domain_progress'),
+  ]);
+  if (overviewResponse.error) throw overviewResponse.error;
+  if (progressResponse.error) throw progressResponse.error;
+
+  const rows = unwrap<AdminStudentOverviewRow[] | null>(
+    overviewResponse.data,
+    'admin_student_overview'
+  ) || [];
+  const progressRows = unwrap<AdminStudentDomainProgressRow[] | null>(
+    progressResponse.data,
+    'admin_student_domain_progress'
+  ) || [];
+  const progressByStudent = new Map(progressRows.map((row) => [row.student_id, row]));
 
   return rows.map((r) => ({
     id: r.id,
@@ -226,8 +333,9 @@ export async function getAdminStudents(): Promise<UserProfile[]> {
     domain: r.domain || 'Not Enrolled',
     joinedOn: r.start_date || '—',
     status: studentStatusFromEnrollment(r.enrollment_status),
-    totalInternships: r.enrollment_status ? 1 : 0,
-    completedInternships: r.enrollment_status === 'COMPLETED' ? 1 : 0,
+    totalInternships: progressByStudent.get(r.id)?.domain_count || 0,
+    completedInternships: progressByStudent.get(r.id)?.completed_domain_count || 0,
+    internshipDomains: progressByStudent.get(r.id)?.domain_names || [],
     email: r.email || '',
     phone: r.phone || '',
     college: r.college || '',
@@ -312,6 +420,25 @@ export async function issueCertificateForCurrentStudent(): Promise<StudentCertif
   });
   if (error) throw error;
   return unwrap<StudentCertificateAccess>(data, 'get_student_certificate_access');
+}
+
+export async function getIssuedCertificateForEnrollment(
+  enrollmentId: string,
+): Promise<NonNullable<StudentCertificateAccess['certificate']> | null> {
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+  if (!session) throw new Error('Please sign in to view your certificate.');
+
+  const { data, error } = await supabase
+    .from('certificates')
+    .select('id, certificate_id, issue_date, status, end_date, student_name, domain_name, verification_url, file_path')
+    .eq('student_id', session.user.id)
+    .eq('enrollment_id', enrollmentId)
+    .eq('status', 'ISSUED')
+    .maybeSingle();
+
+  if (error) throw error;
+  return data as NonNullable<StudentCertificateAccess['certificate']> | null;
 }
 
 export async function getAdminCertificateAccess(): Promise<AdminCertificateAccess[]> {

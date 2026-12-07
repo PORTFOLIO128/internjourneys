@@ -5,6 +5,7 @@ export type TaskStatus = 'Completed' | 'Pending' | 'Available';
 export interface Task {
   id: string;
   taskId?: string;
+  taskSlug?: string;
   taskNumber: number | string;
   title: string;
   dueDate: string;
@@ -51,6 +52,7 @@ export interface UserProfile {
   status: 'Active' | 'Completed' | 'Inactive';
   totalInternships: number;
   completedInternships: number;
+  internshipDomains?: string[];
   email: string;
   phone: string;
   college: string;

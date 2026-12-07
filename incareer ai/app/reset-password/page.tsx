@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Logo } from '@/components/common/Logo';
-import { Lock, Eye, EyeOff, ArrowRight, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
+import { Lock, Eye, EyeOff, ArrowLeft, ArrowRight, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { errorMessage } from '@/lib/errorMessage';
 
@@ -155,6 +155,16 @@ export default function ResetPasswordPage() {
         </div>
 
         <div className="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/20 p-7 sm:p-9 space-y-6">
+          {(recoveryState === 'checking' || recoveryState === 'ready') && (
+            <Link
+              href="/login"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-500 transition-colors hover:border-blue-200 hover:text-[#1D61FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D61FF]"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back to Sign In
+            </Link>
+          )}
+
           {recoveryState === 'checking' && (
             <div className="py-8 text-center space-y-3">
               <Loader2 className="w-8 h-8 text-[#1D61FF] animate-spin mx-auto" />

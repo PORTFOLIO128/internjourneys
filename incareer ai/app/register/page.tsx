@@ -7,7 +7,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { Logo } from '@/components/common/Logo';
 import { useAuth } from '@/lib/authContext';
 import { getActiveDomains } from '@/lib/supabase/queries';
-import { ArrowRight, AlertCircle, User, Mail, Phone, GraduationCap, Layers, Lock, CheckCircle2, ShieldCheck, Zap } from 'lucide-react';
+import { ArrowRight, ArrowLeft, AlertCircle, User, Mail, Phone, GraduationCap, Layers, Lock, CheckCircle2, ShieldCheck, Zap } from 'lucide-react';
 import { errorMessage } from '@/lib/errorMessage';
 
 export default function RegisterPage() {
@@ -91,7 +91,7 @@ function RegisterForm() {
         graduation_year: formData.graduationYear,
         domain: formData.domain,
       });
-      router.push('/dashboard');
+      router.push('/dashboard?welcome=1');
     } catch (err: unknown) {
       setError(errorMessage(err, 'Registration failed. Please try again.'));
       setIsLoading(false);
@@ -136,6 +136,14 @@ function RegisterForm() {
       </div>
 
       <div className="relative z-10 w-full max-w-2xl">
+        <Link
+          href="/"
+          className="mb-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Back to home</span>
+        </Link>
+
         {/* Logo on mobile */}
         <motion.div {...fadeUp(0)} className="flex justify-center mb-5">
           <Logo href="/" className="text-white" />

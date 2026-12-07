@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ListTodo, CheckCircle2 } from 'lucide-react';
+import Link from 'next/link';
+import { ListTodo, CheckCircle2, Award, ArrowRight, Sparkles } from 'lucide-react';
 import { Task } from '@/lib/types';
 import { sortTasksBySequence } from '@/lib/taskOrdering';
 import { TaskCard } from './TaskCard';
@@ -10,9 +11,10 @@ import { TaskDetailModal } from './TaskDetailModal';
 interface QuestLogProps {
   tasks: Task[];
   onTaskSubmit?: (taskId: string, submissionUrl: string) => void;
+  onTaskComplete?: (taskId: string) => Promise<void> | void;
 }
 
-export const QuestLog: React.FC<QuestLogProps> = ({ tasks, onTaskSubmit }) => {
+export const QuestLog: React.FC<QuestLogProps> = ({ tasks, onTaskSubmit, onTaskComplete }) => {
   const [filter, setFilter] = useState<'all' | 'completed' | 'pending'>('all');
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const orderedTasks = sortTasksBySequence(tasks);
@@ -36,7 +38,7 @@ export const QuestLog: React.FC<QuestLogProps> = ({ tasks, onTaskSubmit }) => {
             <ListTodo className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+            <h2 className="font-sans text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
               Quest Log
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
@@ -104,6 +106,34 @@ export const QuestLog: React.FC<QuestLogProps> = ({ tasks, onTaskSubmit }) => {
         </div>
       )}
 
+      <section className="relative overflow-hidden rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-amber-50 p-5 shadow-sm sm:p-6">
+        <div className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-violet-200/50 blur-2xl" />
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white shadow-lg shadow-violet-200">
+              <Award className="h-6 w-6" />
+            </div>
+            <div>
+              <div className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-violet-700">
+                <Sparkles className="h-3 w-3" />
+                Final step
+              </div>
+              <h3 className="text-lg font-extrabold text-slate-900">Get your verified certificate</h3>
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-600">
+                Keep submitting your progress. Certificate eligibility is checked against required task completion and verified payment.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/dashboard/certifications"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-5 py-3 text-xs font-extrabold text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg"
+          >
+            Check Certificate
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </section>
+
       {/* Task Details Modal */}
       {selectedTask && (
         <TaskDetailModal
@@ -111,6 +141,7 @@ export const QuestLog: React.FC<QuestLogProps> = ({ tasks, onTaskSubmit }) => {
           isOpen={!!selectedTask}
           onClose={() => setSelectedTaskId(null)}
           onTaskSubmit={onTaskSubmit}
+          onTaskComplete={onTaskComplete}
         />
       )}
     </div>

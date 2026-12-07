@@ -8,7 +8,10 @@ import { Award, ShieldCheck, Download, AlertTriangle, Lock, Loader2, ArrowRight,
 import Link from 'next/link';
 import { useAuth } from '@/lib/authContext';
 import { supabase } from '@/lib/supabase/client';
-import { issueCertificateForCurrentStudent } from '@/lib/supabase/queries';
+import {
+  getIssuedCertificateForEnrollment,
+  issueCertificateForCurrentStudent,
+} from '@/lib/supabase/queries';
 import { certificateFileName, generateCertificate } from '@/utils/certificateGenerator';
 import { certificateVerificationUrl } from '@/utils/certificateVerificationUrl';
 import type { StudentCertificateAccess } from '@/lib/types';
@@ -31,12 +34,37 @@ export default function CertificationsPage() {
   const [previewUrl, setPreviewUrl] = useState('');
   const [generatingPreview, setGeneratingPreview] = useState(false);
   const [access, setAccess] = useState<StudentCertificateAccess | null>(null);
+  const [historicalCertificate, setHistoricalCertificate] = useState(false);
 
   const fetchCertData = useCallback(async () => {
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) throw new Error('Please sign in to view your certificate.');
 
+      const enrollmentId = new URLSearchParams(window.location.search).get('enrollmentId');
+      if (enrollmentId) {
+        const data = await getIssuedCertificateForEnrollment(enrollmentId);
+        if (!data) throw new Error('No issued certificate was found for this internship.');
+
+        setAccess(null);
+        setHistoricalCertificate(true);
+        setCertificate({
+          id: data.id,
+          certId: data.certificate_id,
+          studentName: data.student_name || authUser?.name || 'Student',
+          program: `${data.domain_name || 'Internship'} Internship`,
+          issueDate: data.issue_date || 'Pending',
+          status: 'Verified',
+          endDate: data.end_date || undefined,
+          verificationUrl: certificateVerificationUrl(data.certificate_id, window.location.origin),
+          pdfUrl: data.file_path || undefined,
+        });
+        setPreviewUrl('');
+        setLoadError('');
+        return;
+      }
+
+      setHistoricalCertificate(false);
       const result = await issueCertificateForCurrentStudent();
       setAccess(result);
       if (!result.eligible || !result.certificate) {
@@ -62,6 +90,9 @@ export default function CertificationsPage() {
       setLoadError('');
     } catch (err: unknown) {
       console.warn('Error loading certificate info:', err);
+      setCertificate(null);
+      setAccess(null);
+      setHistoricalCertificate(false);
       setLoadError(errorMessage(err, 'Could not load your certificate.'));
     } finally {
       setLoading(false);
@@ -72,7 +103,8 @@ export default function CertificationsPage() {
     void fetchCertData();
   }, [fetchCertData]);
 
-  const isVerified = certificate?.status === 'Verified' && access?.eligible === true;
+  const isVerified = certificate?.status === 'Verified'
+    && (historicalCertificate || access?.eligible === true);
 
   const createCertificateCanvas = async () => {
     if (!certificate) throw new Error('Certificate data is not available.');
@@ -131,6 +163,20 @@ export default function CertificationsPage() {
             <p className="text-xs sm:text-sm text-slate-500 font-medium">
               Preview and download your internship completion certificate.
             </p>
+            {certificate && (
+              <p className="mt-2 text-sm font-extrabold text-indigo-700">
+                {certificate.program.replace(/\s+Internship$/, '')} certificate
+              </p>
+            )}
+            {historicalCertificate && certificate && (
+              <Link
+                href="/dashboard/internships"
+                className="mt-2 inline-flex items-center gap-2 text-sm font-bold text-indigo-700 hover:text-indigo-900"
+              >
+                <ArrowRight className="h-4 w-4 rotate-180" />
+                Back to My Internships
+              </Link>
+            )}
           </div>
         </div>
 

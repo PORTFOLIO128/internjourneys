@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Calendar, CheckCircle2, ArrowRight, Linkedin, Award, Clock3, BookOpen, Sparkles } from 'lucide-react';
+import { Calendar, CheckCircle2, ArrowRight, Linkedin, Award, Clock3, BookOpen, Sparkles, Youtube } from 'lucide-react';
 import { Task } from '@/lib/types';
 import { StatusBadge } from '@/components/common/StatusBadge';
 
@@ -12,19 +12,36 @@ interface TaskCardProps {
 
 export const TaskCard: React.FC<TaskCardProps> = ({ task, onOpenDetails }) => {
   const isCompleted = task.status === 'Completed';
+  const isOfferLetterTask = task.taskSlug === 'download-and-share-offer-letter';
   const isUnderReview = task.internshipStatus === 'VERIFICATION_PENDING' || task.internshipStatus === 'SUBMITTED';
   const isQuickWin = typeof task.estimatedHours === 'number' && task.estimatedHours <= 2 && !isCompleted;
+  const taskPalette = [
+    { tag: 'bg-emerald-50 text-emerald-700' },
+    { tag: 'bg-blue-50 text-blue-700' },
+    { tag: 'bg-violet-50 text-violet-700' },
+    { tag: 'bg-amber-50 text-amber-700' },
+    { tag: 'bg-cyan-50 text-cyan-700' },
+  ];
+  const palette = isCompleted
+    ? taskPalette[0]
+    : taskPalette[Math.abs(Number(task.taskNumber) || 0) % taskPalette.length];
+  const titleColor = isOfferLetterTask
+    ? 'text-sky-700'
+    : task.isCertificateTask || task.iconType === 'cert'
+      ? 'text-violet-800'
+      : 'text-slate-900';
+  const tutorialUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${task.title} English tutorial`)}`;
 
   return (
     <div
       onClick={() => onOpenDetails && onOpenDetails(task)}
-      className="relative flex flex-col justify-between bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-card hover:shadow-card-hover transition-shadow cursor-pointer"
+      className="relative flex cursor-pointer flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6"
     >
       <div>
         {/* Top Header: Badge & Status */}
         <div className="flex items-center justify-between gap-2 mb-3">
           {/* Number / Icon Avatar */}
-          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm border border-indigo-100">
+          <div className={`flex h-9 w-9 items-center justify-center rounded-lg border border-white text-sm font-bold shadow-sm ${palette.tag}`}>
             {task.iconType === 'linkedin' ? (
               <Linkedin className="w-5 h-5 fill-indigo-600 text-indigo-600" />
             ) : task.iconType === 'cert' ? (
@@ -42,7 +59,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onOpenDetails }) => {
         {(task.difficulty || task.estimatedHours) && (
           <div className="flex flex-wrap items-center gap-1.5 mb-3">
             {task.difficulty && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${palette.tag}`}>
                 {task.difficulty === 'Advanced' ? 'Capstone' : task.difficulty}
               </span>
             )}
@@ -62,7 +79,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onOpenDetails }) => {
         )}
 
         {/* Due Date & Submission Metadata */}
-        <div className="space-y-1 mb-3 text-xs">
+        <div className="mb-3 space-y-1 border-b border-slate-100 pb-3 text-xs">
           {!isUnderReview && (
             <div className="flex items-center gap-1.5 font-semibold text-slate-600">
               <Calendar className="w-3.5 h-3.5 text-slate-400" />
@@ -86,7 +103,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onOpenDetails }) => {
         </div>
 
         {/* Task Title */}
-        <h3 className="text-base sm:text-lg font-bold text-slate-900 mb-2 leading-snug">
+        <h3 className={`mb-2 font-sans text-base font-extrabold leading-snug sm:text-lg ${titleColor}`}>
           {task.title}
         </h3>
 
@@ -95,33 +112,50 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onOpenDetails }) => {
           {task.shortDescription || task.description}
         </p>
 
-        {/* Key Features / Deliverables List (if available) */}
+        <a
+          href={tutorialUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(event) => event.stopPropagation()}
+          className="mb-4 inline-flex min-h-9 w-fit items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-extrabold text-rose-700 transition-colors hover:bg-rose-100"
+        >
+          <Youtube className="h-4 w-4 fill-current" />
+          Watch Task Tutorial
+        </a>
+
         {task.keyFeatures && task.keyFeatures.length > 0 && (
-          <div className="mb-4 pt-3 border-t border-slate-100 space-y-1.5">
-            <p className="text-[11px] font-bold tracking-wide uppercase text-slate-400">What You Submit</p>
-            <ul className="space-y-1">
-              {task.keyFeatures.slice(0, 3).map((feat, idx) => (
-                <li key={idx} className="text-xs text-slate-600 flex items-start gap-1.5">
-                  <span className="text-indigo-500 font-bold">•</span>
-                  <span className="truncate">{feat}</span>
-                </li>
+          <div className="mb-3">
+            <h4 className="mb-1.5 font-sans text-[11px] font-extrabold text-blue-700">Key Features:</h4>
+            <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-slate-600">
+              {task.keyFeatures.slice(0, 3).map((feature, index) => (
+                <li key={`${task.id}-feature-${index}`}>{feature}</li>
               ))}
             </ul>
           </div>
         )}
+
+        {task.guide?.expected_output && (
+          <div className="mb-2">
+            <h4 className="mb-1 font-sans text-[11px] font-extrabold text-emerald-600">Expected Outcome:</h4>
+            <p className="line-clamp-3 text-xs leading-relaxed text-slate-600">
+              {task.guide.expected_output}
+            </p>
+          </div>
+        )}
+
       </div>
 
       {/* Bottom Status / Action Box */}
-      <div className="mt-4">
+      <div className="mt-auto pt-5">
         {isCompleted && (
-          <div className="w-full py-2.5 px-3 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 font-bold text-xs flex items-center justify-center gap-2 shadow-2xs">
+          <div className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50 px-3 py-2.5 text-xs font-bold text-emerald-700 shadow-2xs">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>Completed Successfully!</span>
           </div>
         )}
 
         {isUnderReview && (
-          <div className="w-full rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-xs font-bold text-blue-800 flex items-center justify-center gap-2">
+          <div className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-xs font-bold text-blue-800">
             <Clock3 className="h-4 w-4" />
             <span>Waiting for verification</span>
           </div>
@@ -129,11 +163,11 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onOpenDetails }) => {
         {!isCompleted && !isUnderReview && (
           <button
             type="button"
-            className="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors"
+            className="mx-auto flex min-h-11 min-w-32 items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-2.5 text-xs font-extrabold text-white shadow-sm transition-colors hover:bg-blue-700 sm:text-sm"
           >
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>View Guide & Submit</span>
-            <ArrowRight className="w-4 h-4" />
+            <BookOpen className="h-4 w-4" />
+            <span>{isOfferLetterTask ? 'View Instructions' : 'Submit Work'}</span>
+            <ArrowRight className="h-4 w-4" />
           </button>
         )}
       </div>

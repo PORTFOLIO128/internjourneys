@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Logo } from '@/components/common/Logo';
-import { Mail, Lock, ArrowRight, CheckCircle2, ShieldCheck, Zap } from 'lucide-react';
+import { Mail, Lock, ArrowRight, ArrowLeft, CheckCircle2, ShieldCheck, Zap } from 'lucide-react';
 import { useAuth } from '@/lib/authContext';
 import { errorMessage } from '@/lib/errorMessage';
 
@@ -39,7 +39,7 @@ export default function LoginPage() {
     setError('');
     try {
       const { redirect } = await login({ email, password });
-      router.push(redirect);
+      router.push(redirect === '/dashboard' ? '/dashboard?welcome=1' : redirect);
     } catch (err: unknown) {
       setError(errorMessage(err, 'Login failed. Please check your credentials.'));
       setIsLoading(false);
@@ -80,6 +80,14 @@ export default function LoginPage() {
       </div>
 
       <div className="relative z-10 w-full max-w-5xl mx-auto px-4 py-8 sm:py-12">
+        <Link
+          href="/"
+          className="mb-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Back to home</span>
+        </Link>
+
         {/* Top logo on mobile */}
         <motion.div {...fadeUp(0)} className="flex justify-center mb-6 lg:hidden">
           <Logo href="/" className="text-white" />

@@ -50,7 +50,8 @@ export default function AdminStudentsPage() {
   const filtered = students.filter((s) =>
     s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     s.internId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    s.domain.toLowerCase().includes(searchQuery.toLowerCase())
+    s.domain.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    s.internshipDomains?.some((domain) => domain.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
   const updateStatus = async (target: UserProfile) => {
@@ -109,6 +110,7 @@ export default function AdminStudentsPage() {
                 <th className="pb-3 pr-4">Student</th>
                 <th className="pb-3 pr-4">Intern ID</th>
                 <th className="pb-3 pr-4">Domain</th>
+                <th className="pb-3 pr-4">Domain history</th>
                 <th className="pb-3 pr-4">College</th>
                 <th className="pb-3 pr-4">Joined</th>
                 <th className="pb-3 pr-4">Status</th>
@@ -131,6 +133,12 @@ export default function AdminStudentsPage() {
                   </td>
                   <td className="py-3.5 pr-4 text-xs font-mono font-bold text-indigo-600">{s.internId}</td>
                   <td className="py-3.5 pr-4 text-xs font-semibold text-slate-700">{s.domain}</td>
+                  <td className="max-w-[220px] py-3.5 pr-4">
+                    <p className="text-xs font-extrabold text-slate-800">{s.totalInternships} domains</p>
+                    <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-500">
+                      {s.internshipDomains?.join(' · ') || 'No domain history'}
+                    </p>
+                  </td>
                   <td className="py-3.5 pr-4 text-xs text-slate-500 max-w-[180px] truncate">{s.college}</td>
                   <td className="py-3.5 pr-4 text-xs text-slate-500 whitespace-nowrap">{s.joinedOn}</td>
                   <td className="py-3.5 pr-4">
@@ -151,7 +159,7 @@ export default function AdminStudentsPage() {
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-xs font-medium text-slate-400">
+                  <td colSpan={8} className="py-10 text-center text-xs font-medium text-slate-400">
                     {loading ? 'Loading students…' : error ? 'Could not load students.' : 'No students match your search.'}
                   </td>
                 </tr>
@@ -224,6 +232,19 @@ export default function AdminStudentsPage() {
                 <span className={`px-3 py-1 rounded-full text-[11px] font-bold border ${statusStyles[selected.status] || statusStyles.Active}`}>
                   {selected.status}
                 </span>
+              </div>
+
+              <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4">
+                <p className="text-[11px] font-semibold text-indigo-700">Domains studied ({selected.totalInternships})</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {selected.internshipDomains?.length ? selected.internshipDomains.map((domain) => (
+                    <span key={domain} className="rounded-full border border-indigo-100 bg-white px-3 py-1 text-[11px] font-bold text-indigo-800">
+                      {domain}
+                    </span>
+                  )) : (
+                    <span className="text-xs text-slate-500">No domain enrollments yet.</span>
+                  )}
+                </div>
               </div>
 
               <div className="flex items-center justify-end gap-3">
