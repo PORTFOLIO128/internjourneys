@@ -5,17 +5,22 @@ export type TaskStatus = 'Completed' | 'Pending' | 'Available';
 export interface Task {
   id: string;
   taskId?: string;
+  taskSlug?: string;
   taskNumber: number | string;
   title: string;
   dueDate: string;
   status: TaskStatus;
   internshipStatus?: 'AVAILABLE' | 'IN_PROGRESS' | 'SUBMITTED' | 'VERIFICATION_PENDING' | 'VERIFIED' | 'REJECTED';
   submittedOnTrack?: boolean;
+  shortDescription?: string;
   description: string;
+  difficulty?: string;
+  estimatedHours?: number;
   learningObjective?: string;
   prerequisites?: string;
   guide?: {
     overview?: string;
+    expected_output?: string;
     learning_objectives?: string[];
     prerequisites?: string[];
     steps?: { step: number; title: string; description: string }[];
@@ -47,6 +52,7 @@ export interface UserProfile {
   status: 'Active' | 'Completed' | 'Inactive';
   totalInternships: number;
   completedInternships: number;
+  internshipDomains?: string[];
   email: string;
   phone: string;
   college: string;

@@ -32,10 +32,23 @@ export async function POST(request: Request) {
     }
 
     const serviceClient = createServiceRoleSupabaseClient();
+    const { data: enrollment, error: enrollmentError } = await serviceClient
+      .from('internship_enrollments')
+      .select('id')
+      .eq('student_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (enrollmentError) throw enrollmentError;
+    if (!enrollment) {
+      return NextResponse.json({ error: 'Your internship enrollment was not found.' }, { status: 404 });
+    }
+
     const { data: paymentRecord, error: paymentError } = await serviceClient
       .from('payments')
       .select('id, amount, currency, purpose, provider_order_id, provider_payment_id, status')
       .eq('student_id', user.id)
+      .eq('enrollment_id', enrollment.id)
       .eq('provider', 'razorpay')
       .eq('provider_order_id', body.orderId)
       .maybeSingle();

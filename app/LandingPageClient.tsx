@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Logo } from '@/components/common/Logo';
 import { CompanyLogosMarquee } from '@/components/common/CompanyLogosMarquee';
@@ -15,14 +16,20 @@ import {
   ArrowRight,
   FileText,
   ShieldCheck,
+  CheckCircle2,
   Users,
-  BarChart2,
   Activity,
   ChevronDown,
   ChevronUp,
   Clock,
   Menu,
   X,
+  Play,
+  Pause,
+  Volume2,
+  VolumeX,
+  Maximize,
+  Minimize,
 } from 'lucide-react';
 
 export default function LandingPageClient({
@@ -33,7 +40,39 @@ export default function LandingPageClient({
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [batchStartDate, setBatchStartDate] = useState(initialBatchStartDate);
+  const [showRegisterPopup, setShowRegisterPopup] = useState(false);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [isVideoMuted, setIsVideoMuted] = useState(true);
+  const [isVideoFullscreen, setIsVideoFullscreen] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const videoFrameRef = useRef<HTMLDivElement>(null);
   const shouldReduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    const popupTimer = window.setTimeout(() => setShowRegisterPopup(true), 2000);
+    return () => window.clearTimeout(popupTimer);
+  }, []);
+
+  useEffect(() => {
+    if (!showRegisterPopup) return;
+
+    const previousOverflow = document.body.style.overflow;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowRegisterPopup(false);
+    };
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [showRegisterPopup]);
+
+  useEffect(() => {
+    const updateFullscreenState = () => setIsVideoFullscreen(document.fullscreenElement === videoFrameRef.current);
+    document.addEventListener('fullscreenchange', updateFullscreenState);
+    return () => document.removeEventListener('fullscreenchange', updateFullscreenState);
+  }, []);
 
   // Keep the displayed date fresh while the page remains open.
   useEffect(() => {
@@ -41,6 +80,59 @@ export default function LandingPageClient({
     const dateUpdateInterval = window.setInterval(updateBatchDate, 60_000);
     return () => window.clearInterval(dateUpdateInterval);
   }, []);
+
+  const toggleVideoPlayback = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      void video.play();
+    } else {
+      video.pause();
+    }
+  };
+
+  const handleVideoClick = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    setIsVideoMuted(false);
+    if (video.paused) void video.play();
+  };
+
+  const toggleVideoFullscreen = () => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen();
+      return;
+    }
+
+    if (isVideoFullscreen) {
+      setIsVideoFullscreen(false);
+      return;
+    }
+
+    const player = videoFrameRef.current;
+    if (!player) return;
+
+    if (typeof player.requestFullscreen === 'function') {
+      void player.requestFullscreen();
+    } else {
+      setIsVideoFullscreen(true);
+    }
+  };
+
+  useEffect(() => {
+    if (!isVideoFullscreen || document.fullscreenElement === videoFrameRef.current) return;
+
+    const previousOverflow = document.body.style.overflow;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsVideoFullscreen(false);
+    };
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [isVideoFullscreen]);
 
   // Lock body scroll when mobile navigation drawer is open
   useEffect(() => {
@@ -85,28 +177,28 @@ export default function LandingPageClient({
 
       {/* 1. MAIN HEADER NAVIGATION NAVBAR */}
       <header className="sticky top-0 z-40 border-b border-white/60 bg-white/70 shadow-[0_8px_24px_rgba(15,23,42,0.06)] backdrop-blur-xl supports-[backdrop-filter]:bg-white/60">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+        <div className="mx-auto grid h-[72px] w-full max-w-[1600px] grid-cols-[1fr_auto] items-center gap-4 px-4 sm:px-6 lg:px-8 xl:grid-cols-[1fr_auto_1fr] 2xl:px-12">
 
           {/* Logo */}
           <div className="flex items-center gap-6">
-            <Logo href="/" />
+            <Logo href="/" size="large" />
           </div>
 
           {/* Desktop Center Navigation Links (Kept strictly intact) */}
-          <nav className="hidden lg:flex items-center gap-8 text-xs font-extrabold text-slate-700">
-            <a href="#how-it-works" className="nav-link hover:text-[#1d61ff]">How It Works</a>
-            <a href="#domains" className="nav-link hover:text-[#1d61ff]">Domains</a>
-            <a href="#workflow" className="nav-link hover:text-[#1d61ff]">Workflow</a>
-            <a href="#verify-cert" className="nav-link hover:text-[#1d61ff]">Verify Cert</a>
-            <a href="#faq" className="nav-link hover:text-[#1d61ff]">FAQ</a>
+          <nav className="hidden items-center gap-1 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-1 text-[13px] font-extrabold text-slate-700 xl:flex xl:justify-self-center">
+            <a href="#how-it-works" className="rounded-xl px-3 py-2 transition-colors hover:bg-white hover:text-[#1d61ff] hover:shadow-sm">How It Works</a>
+            <a href="#domains" className="rounded-xl px-3 py-2 transition-colors hover:bg-white hover:text-[#1d61ff] hover:shadow-sm">Domains</a>
+            <a href="#workflow" className="rounded-xl px-3 py-2 transition-colors hover:bg-white hover:text-[#1d61ff] hover:shadow-sm">Workflow</a>
+            <a href="#verify-cert" className="rounded-xl px-3 py-2 transition-colors hover:bg-white hover:text-[#1d61ff] hover:shadow-sm">Verify Cert</a>
+            <a href="#faq" className="rounded-xl px-3 py-2 transition-colors hover:bg-white hover:text-[#1d61ff] hover:shadow-sm">FAQ</a>
           </nav>
 
           {/* Desktop Right Action Buttons (Kept strictly intact) */}
-          <div className="hidden lg:flex items-center gap-3">
+          <div className="hidden shrink-0 items-center gap-3 xl:flex xl:justify-self-end">
             <Link
               href="/login"
               aria-label="Sign in"
-              className="nav-cta-secondary inline-flex items-center justify-center px-5 py-2.5 rounded-full border border-slate-300 text-xs font-extrabold text-slate-800 shadow-2xs"
+              className="nav-cta-secondary inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-950 bg-black px-5 py-2.5 text-sm font-extrabold text-white shadow-md shadow-slate-950/20"
             >
               <span>Sign In</span>
             </Link>
@@ -114,18 +206,18 @@ export default function LandingPageClient({
             <Link
               href="/internships"
               aria-label="Explore internships"
-              className="nav-cta-primary inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-[#1d61ff] text-white font-extrabold text-xs shadow-md shadow-blue-500/20"
+              className="nav-cta-primary inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#1d61ff] px-6 py-2.5 text-sm font-extrabold text-white shadow-md shadow-blue-500/25"
             >
               <span>Explore Internships</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 
           {/* Mobile Right Controls: [Get Started Now] [☰ Hamburger] (Mobile Only) */}
-          <div className="flex lg:hidden items-center gap-2 sm:gap-3">
+          <div className="col-start-2 row-start-1 flex items-center justify-self-end gap-2 sm:gap-3 xl:hidden">
             <Link
               href="/register"
-              className="nav-cta-primary inline-flex items-center justify-center px-3 py-2 sm:px-4 sm:py-2 rounded-full bg-[#1D61FF] text-white font-extrabold text-[11px] sm:text-xs shadow-sm shadow-blue-500/25 whitespace-nowrap"
+              className="nav-cta-primary inline-flex min-h-10 items-center justify-center rounded-xl bg-[#1D61FF] px-3 py-2 text-xs font-extrabold text-white shadow-sm shadow-blue-500/25 whitespace-nowrap sm:px-4 sm:text-sm"
             >
               Get Started Now
             </Link>
@@ -134,7 +226,7 @@ export default function LandingPageClient({
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileMenuOpen}
-              className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors focus-visible:outline-2 focus-visible:outline-[#1D61FF]"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-[#1D61FF] focus-visible:outline-2 focus-visible:outline-[#1D61FF]"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -184,7 +276,7 @@ export default function LandingPageClient({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={() => setMobileMenuOpen(false)}
-              className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs lg:hidden"
+              className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs xl:hidden"
               aria-hidden="true"
             />
 
@@ -194,7 +286,7 @@ export default function LandingPageClient({
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-              className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-xs bg-white shadow-2xl flex flex-col lg:hidden border-l border-slate-200"
+              className="fixed top-0 right-0 bottom-0 z-50 flex w-full max-w-xs flex-col border-l border-slate-200 bg-white shadow-2xl xl:hidden"
               role="dialog"
               aria-modal="true"
               aria-label="Mobile Navigation"
@@ -221,7 +313,6 @@ export default function LandingPageClient({
                   { label: 'Workflow', href: '#workflow' },
                   { label: 'Verify Certificate', href: '#verify-cert' },
                   { label: 'FAQ', href: '#faq' },
-                  { label: 'Sign In', href: '/login' },
                 ].map((item) => (
                   <a
                     key={item.label}
@@ -236,15 +327,25 @@ export default function LandingPageClient({
               </nav>
 
               {/* Drawer Footer CTA */}
-              <div className="p-6 border-t border-slate-100 space-y-3">
+              <div className="grid grid-cols-2 gap-2.5 border-t border-slate-100 p-4 sm:p-5">
+                <Link
+                  href="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-black px-3 py-2.5 text-xs font-extrabold text-white shadow-md transition-all hover:bg-slate-800 active:scale-95"
+                >
+                  Sign In
+                </Link>
                 <Link
                   href="/register"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-full bg-[#1D61FF] hover:bg-[#1650D4] text-white font-extrabold text-sm shadow-md shadow-blue-500/25 transition-all active:scale-95"
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#1D61FF] px-3 py-2.5 text-xs font-extrabold text-white shadow-md shadow-blue-500/25 transition-all hover:bg-[#1650D4] active:scale-95"
                 >
-                  <span>Get Started Now</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <span>Get Started</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
+                <p className="col-span-2 text-center text-[10px] text-slate-400 font-medium">
+                  100% Free Verified Virtual Internship
+                </p>
                 <p className="text-center text-[11px] text-slate-400 font-medium">
                   100% Free Verified Virtual Internship
                 </p>
@@ -257,7 +358,7 @@ export default function LandingPageClient({
       <main id="main-content">
       {/* 3. HERO SECTION */}
       <section className="relative pt-8 pb-12 md:pt-14 md:pb-20 overflow-hidden bg-hero-curved-swoosh">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-8 lg:px-12 2xl:px-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
 
             {/* Left Column Content */}
@@ -279,7 +380,7 @@ export default function LandingPageClient({
                 initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.1, ease: 'easeOut' }}
-                className="text-4xl sm:text-5xl lg:text-6xl font-black text-[#0F172A] tracking-tight leading-[1.12] will-change-transform"
+                className="font-sans text-4xl font-black leading-[1.08] tracking-tight text-[#0F172A] will-change-transform sm:text-5xl lg:text-6xl"
               >
                 100% Free <span className="text-[#1D61FF]">Verified Virtual Internship</span> 2026 <br className="hidden sm:inline" />
                 <span className="text-slate-800">| Pan-India</span>
@@ -356,7 +457,7 @@ export default function LandingPageClient({
 
             </div>
 
-            {/* Right Column Visual: User Provided Image with Annotations & Floating Elements */}
+            {/* Right Column Visual: User Provided Video */}
             <motion.div
               initial={shouldReduceMotion ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -366,52 +467,117 @@ export default function LandingPageClient({
 
               <div className="absolute inset-0 bg-gradient-to-tr from-blue-100/50 via-indigo-100/40 to-blue-50 rounded-full blur-2xl transform scale-95 pointer-events-none" />
 
-              <div className="relative w-full max-w-lg">
+              <div className="relative w-full max-w-xl">
+                <motion.span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -left-5 bottom-[22%] z-10 hidden h-9 w-9 rounded-full border-[6px] border-blue-300/70 bg-white/70 shadow-md sm:block"
+                  animate={shouldReduceMotion ? undefined : { y: [0, -12, 0], scale: [1, 1.08, 1] }}
+                  transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut', delay: 0.3 }}
+                />
+                <motion.span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-[8%] -top-5 z-10 hidden h-7 w-7 rotate-12 rounded-lg bg-amber-300/90 shadow-md sm:block"
+                  animate={shouldReduceMotion ? undefined : { y: [0, 9, 0], rotate: [12, 35, 12] }}
+                  transition={{ duration: 3.8, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
+                />
 
-                {/* Provided Image of Student */}
-                <div className="relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white bg-white transition-all duration-500 hover:shadow-blue-500/15">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/assets/hero-student.jpg"
-                    alt="Student completing free verified virtual internship project online with InternJourneys"
-                    className="w-full h-auto object-cover max-h-[460px]"
-                  />
-                  <div className="absolute inset-0 ring-1 ring-black/5 rounded-3xl pointer-events-none" />
-                </div>
-
-                {/* Hand-drawn style Annotation: "Learn Build Grow" */}
-                <div className="absolute -top-6 left-6 sm:left-12 z-20 animate-float-gentle">
-                  <div className="relative flex flex-col items-center">
-                    <span className="font-serif italic font-bold text-lg sm:text-xl text-[#3B62F6] rotate-[-6deg] bg-white/95 px-3 py-1 rounded-2xl shadow-sm border border-blue-100">
-                      Learn <br />
-                      <span className="ml-3">Build</span> <br />
-                      <span className="ml-6">Grow</span>
+                <motion.div
+                  initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.94 }}
+                  animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: [0, -7, 0], scale: [1, 1.02, 1] }}
+                  transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
+                  className="pointer-events-none absolute -left-1 top-[5%] z-20 sm:-left-5 sm:-top-4"
+                >
+                  <div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/95 px-3 py-2 text-[10px] font-extrabold text-slate-800 shadow-lg sm:px-4 sm:py-2.5 sm:text-[11px]">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[#1D61FF] sm:h-8 sm:w-8">
+                      <Users className="h-4 w-4" />
                     </span>
-                    <svg className="w-12 h-10 text-[#3B62F6] ml-8 -mt-1" viewBox="0 0 60 50" fill="none">
-                      <path
-                        d="M10 5 C 25 25, 40 30, 50 42 M 42 42 L 52 44 L 48 34"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
+                    <span>10,000+ Internship Completions</span>
                   </div>
-                </div>
+                </motion.div>
 
-                {/* Floating Badge Card */}
-                <div className="absolute top-10 -right-2 sm:-right-6 z-20 animate-float-slow">
-                  <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl shadow-xl border border-slate-100 flex items-center gap-3.5 max-w-[200px] transition-transform hover:scale-105">
-                    <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1D61FF] flex items-center justify-center font-bold shadow-2xs">
-                      <BarChart2 className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <p className="text-[11px] text-slate-500 font-semibold leading-tight">Skills today</p>
-                      <p className="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight">
-                        Better tomorrow
-                      </p>
+                <motion.div
+                  initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.94 }}
+                  animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: [0, 8, 0], rotate: [0, 1, 0] }}
+                  transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
+                  className="pointer-events-none absolute -right-1 top-[39%] z-20 sm:-right-4 sm:top-[42%]"
+                >
+                  <div className="inline-flex items-center gap-2 rounded-2xl border border-amber-200 bg-white/95 px-3 py-2 text-amber-950 shadow-lg sm:gap-2.5 sm:px-4 sm:py-2.5">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-amber-50 sm:h-8 sm:w-8">
+                      <Image
+                        src="/assets/msme.png"
+                        alt=""
+                        aria-hidden="true"
+                        width={28}
+                        height={28}
+                        className="h-6 w-6 object-contain sm:h-7 sm:w-7"
+                      />
+                    </span>
+                    <span className="text-[10px] font-extrabold leading-tight sm:text-[11px]">MSME Registered</span>
+                  </div>
+                </motion.div>
+
+                <motion.div
+                  initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.94 }}
+                  animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: [0, -6, 0], rotate: [0, -1.5, 0] }}
+                  transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut', delay: 0.8 }}
+                  className="pointer-events-none absolute bottom-[14%] left-[34%] z-20 sm:left-[38%]"
+                >
+                  <div className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-white/95 px-3 py-2 text-emerald-900 shadow-lg sm:gap-2.5 sm:px-4 sm:py-2.5">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 sm:h-8 sm:w-8">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    </span>
+                    <span className="text-[10px] font-extrabold leading-tight sm:text-[11px]">100% Free Internship</span>
+                  </div>
+                </motion.div>
+
+                {/* Provided internship video */}
+                <div
+                  ref={videoFrameRef}
+                  className={`video-player relative overflow-hidden rounded-3xl border-4 border-white bg-black shadow-2xl transition-all duration-500 hover:shadow-blue-500/15${isVideoFullscreen ? ' video-player--fullscreen' : ''}`}
+                >
+                  <video
+                    ref={videoRef}
+                    src="/assets/1206(5).mp4"
+                    autoPlay
+                    muted={isVideoMuted}
+                    loop
+                    playsInline
+                    aria-label="InternJourneys virtual internship video"
+                    onClick={handleVideoClick}
+                    onPlay={() => setIsVideoPlaying(true)}
+                    onPause={() => setIsVideoPlaying(false)}
+                    onVolumeChange={(event) => setIsVideoMuted(event.currentTarget.muted)}
+                    className="video-player__video block max-h-[460px] w-full cursor-pointer object-cover"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 bg-gradient-to-t from-black/75 to-transparent px-4 pb-4 pt-10">
+                    <button
+                      type="button"
+                      onClick={toggleVideoPlayback}
+                      aria-label={isVideoPlaying ? 'Pause video' : 'Play video'}
+                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/95 text-slate-900 shadow transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    >
+                      {isVideoPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
+                    </button>
+                    <div className="ml-auto flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsVideoMuted((muted) => !muted)}
+                        aria-label={isVideoMuted ? 'Unmute video' : 'Mute video'}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-slate-900 shadow transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                      >
+                        {isVideoMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={toggleVideoFullscreen}
+                        aria-label={isVideoFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-slate-900 shadow transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                      >
+                        {isVideoFullscreen ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
+                      </button>
                     </div>
                   </div>
+                  <div className="absolute inset-0 ring-1 ring-black/5 rounded-3xl pointer-events-none" />
                 </div>
 
               </div>
@@ -423,7 +589,7 @@ export default function LandingPageClient({
       </section>
 
       {/* 4. MOVABLE COMPANY LOGOS MARQUEE */}
-      <section id="learning-areas" className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8">
+      <section id="learning-areas" className="mx-auto w-full max-w-[1600px] px-4 pb-8 pt-4 sm:px-8 lg:px-12 2xl:px-20">
         <CompanyLogosMarquee />
       </section>
 
@@ -431,7 +597,7 @@ export default function LandingPageClient({
       <section className="relative overflow-hidden bg-[#F8FAFC] py-16 md:py-24 border-y border-slate-200/70">
         <div className="absolute inset-x-0 top-0 h-16 bg-[#2447A7]" />
         <div className="absolute right-[12%] top-0 h-16 w-96 rounded-bl-full bg-[#2F55BD]/50" />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
+        <div className="relative mx-auto w-full max-w-[1600px] px-4 pt-10 sm:px-8 lg:px-12 2xl:px-20">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-9">
             <div className="relative overflow-hidden rounded-[28px] bg-white p-8 sm:p-10 lg:p-12 min-h-[300px] border border-slate-200/80 shadow-xl shadow-slate-200/70 flex flex-col items-center justify-center text-center">
               <div className="absolute -left-16 -top-16 h-52 w-52 rounded-full bg-blue-100/45 blur-3xl" />
@@ -530,9 +696,63 @@ export default function LandingPageClient({
       {/* 10. LIVE REGISTRATION TOAST POPUP (Bottom-Left Floating Message) */}
       <LiveRegistrationToast />
 
+      <AnimatePresence>
+        {showRegisterPopup && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.25 }}
+            onClick={() => setShowRegisterPopup(false)}
+            className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/65 p-4 backdrop-blur-md sm:p-6"
+            role="presentation"
+          >
+            <motion.div
+              initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 20, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.25 }}
+              onClick={(event) => event.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Register for an internship"
+              className="relative my-auto w-full max-w-[540px] overflow-hidden rounded-2xl bg-white p-3 shadow-2xl ring-1 ring-white/30"
+            >
+              <button
+                type="button"
+                onClick={() => setShowRegisterPopup(false)}
+                aria-label="Close registration popup"
+                className="absolute right-3 top-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-slate-800 shadow-lg transition hover:rotate-90 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              >
+                <X className="h-5 w-5" />
+              </button>
+              <Link href="/register" aria-label="Register for an InternJourneys internship">
+                <Image
+                  src="/assets/InternJourneys%20Internship%20Offer%20Banner.png"
+                  alt="Get your free InternJourneys internship offer letter. Start your internship today."
+                  width={1365}
+                  height={768}
+                  priority={false}
+                  className="block max-h-[50vh] w-full rounded-xl object-contain"
+                />
+              </Link>
+              <div className="flex justify-center pt-3">
+                <Link
+                  href="/register"
+                  className="group inline-flex items-center justify-center gap-2 rounded-lg bg-[#092957] px-6 py-2.5 text-xs font-extrabold text-white shadow-md shadow-blue-950/25 transition hover:-translate-y-0.5 hover:bg-[#0D3B76] hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                >
+                  Register Now - It&apos;s Free
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                </Link>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* 11. FOOTER */}
       <footer className="border-t border-slate-200/80 bg-white py-8 text-xs text-slate-500 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="mx-auto flex w-full max-w-[1600px] flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-8 lg:px-12 2xl:px-20">
           <div className="flex flex-col items-center gap-1 sm:items-start">
             <Logo subtitle={false} />
             <span className="text-[10px] text-slate-400">InternJourneys · Proprietor: VADIVEL BHUVANESH · Pudukkottai district, Tamil Nadu, India</span>

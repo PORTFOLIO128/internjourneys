@@ -5,7 +5,7 @@ import { DashboardNavbar } from '@/components/layout/DashboardNavbar';
 import { QuestLog } from '@/components/dashboard/QuestLog';
 import { Task } from '@/lib/types';
 import { Search, CalendarDays, Loader2 } from 'lucide-react';
-import { getStudentTasks, submitStudentTask } from '@/lib/supabase/queries';
+import { completeOfferLetterSharingTask, getStudentTasks, submitStudentTask } from '@/lib/supabase/queries';
 import { errorMessage } from '@/lib/errorMessage';
 
 export default function TasksPage() {
@@ -59,11 +59,22 @@ export default function TasksPage() {
     }
   };
 
+  const handleTaskComplete = async (taskId: string) => {
+    try {
+      await completeOfferLetterSharingTask(taskId);
+      await fetchTasks();
+    } catch (err: unknown) {
+      console.error('Task completion error:', err);
+      setLoadError(errorMessage(err, 'Could not mark this task as completed.'));
+      throw err;
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background text-slate-900 font-sans flex flex-col antialiased">
       <DashboardNavbar />
 
-      <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <main id="main-content" className="mx-auto w-full max-w-[1600px] flex-1 px-[5.25%] py-8 space-y-8">
         {/* Page Title & Search Bar */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/90 shadow-card">
           <div className="space-y-1">
@@ -71,7 +82,7 @@ export default function TasksPage() {
               <CalendarDays className="w-3.5 h-3.5" />
               <span>Internship Tasks</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="font-sans text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
               Task Management Center
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 font-medium">
@@ -109,7 +120,7 @@ export default function TasksPage() {
             </button>
           </div>
         ) : (
-          <QuestLog tasks={filteredTasks} onTaskSubmit={handleTaskSubmit} />
+          <QuestLog tasks={filteredTasks} onTaskSubmit={handleTaskSubmit} onTaskComplete={handleTaskComplete} />
         )}
       </main>
     </div>

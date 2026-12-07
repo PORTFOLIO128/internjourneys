@@ -73,10 +73,23 @@ export async function POST(request: Request) {
     }
 
     const serviceSupabase = createServiceRoleSupabaseClient();
+    const { data: enrollment, error: enrollmentError } = await serviceSupabase
+      .from('internship_enrollments')
+      .select('id')
+      .eq('student_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (enrollmentError) throw enrollmentError;
+    if (!enrollment) {
+      return NextResponse.json({ error: 'Enroll in an internship before paying its certificate fee.' }, { status: 400 });
+    }
+
     const { data: completedPayments, error: paymentLookupError } = await serviceSupabase
       .from('payments')
       .select('id')
       .eq('student_id', user.id)
+      .eq('enrollment_id', enrollment.id)
       .eq('purpose', 'Certificate fee')
       .in('provider', ['cashfree', 'razorpay'])
       .eq('status', 'Completed')
@@ -92,6 +105,7 @@ export async function POST(request: Request) {
       .from('payments')
       .select('id, provider_order_id')
       .eq('student_id', user.id)
+      .eq('enrollment_id', enrollment.id)
       .eq('purpose', 'Certificate fee')
       .eq('provider', 'razorpay')
       .eq('status', 'Pending')
@@ -167,6 +181,7 @@ export async function POST(request: Request) {
     const { error: insertError } = await serviceSupabase.from('payments').insert({
       id: randomUUID(),
       student_id: user.id,
+      enrollment_id: enrollment.id,
       amount: CERTIFICATE_FEE_RUPEES,
       currency: 'INR',
       purpose: 'Certificate fee',

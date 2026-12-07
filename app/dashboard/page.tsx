@@ -8,7 +8,7 @@ import { CompanyLogosMarquee } from '@/components/common/CompanyLogosMarquee';
 import { Task, UserProfile } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/authContext';
-import { getStudentTasks, submitStudentTask } from '@/lib/supabase/queries';
+import { completeOfferLetterSharingTask, getStudentTasks, submitStudentTask } from '@/lib/supabase/queries';
 import { errorMessage } from '@/lib/errorMessage';
 
 export default function DashboardPage() {
@@ -63,16 +63,31 @@ export default function DashboardPage() {
     }
   };
 
+  const handleTaskComplete = async (taskId: string) => {
+    try {
+      await completeOfferLetterSharingTask(taskId);
+      await fetchDashboardData();
+    } catch (err: unknown) {
+      console.error('Task completion error:', err);
+      setLoadError(errorMessage(err, 'Could not mark this task as completed.'));
+      throw err;
+    }
+  };
+
+  const progressPercent = tasks.length
+    ? Math.round((tasks.filter((task) => task.status === 'Completed').length / tasks.length) * 100)
+    : 0;
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans flex flex-col antialiased">
       {/* Signed-in Top Dashboard Navbar */}
       <DashboardNavbar />
 
       {/* Main Student Workspace Container */}
-      <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+      <main id="main-content" className="mx-auto w-full max-w-[1600px] flex-1 px-[5.25%] py-8 space-y-10">
         
         {/* 1. Student Welcome Hero Card (Offer Letter & Intern ID) */}
-        {user && <WelcomeHero user={user} />}
+        {user && <WelcomeHero user={user} progressPercent={progressPercent} />}
 
         {/* 2. Quest Log Header & Task Cards Grid */}
         {loading ? (
@@ -91,7 +106,7 @@ export default function DashboardPage() {
             </button>
           </div>
         ) : (
-          <QuestLog tasks={tasks} onTaskSubmit={handleTaskSubmit} />
+          <QuestLog tasks={tasks} onTaskSubmit={handleTaskSubmit} onTaskComplete={handleTaskComplete} />
         )}
 
         {/* 3. Partner Logos Section */}
@@ -102,7 +117,7 @@ export default function DashboardPage() {
 
       {/* Footer */}
       <footer className="border-t border-slate-200/80 bg-white py-6 mt-12 text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="mx-auto flex w-full max-w-[1600px] flex-col items-center justify-between gap-4 px-[5.25%] sm:flex-row">
           <div className="flex items-center gap-2 font-bold text-slate-700">
             <span>© 2026 InternJourneys. All rights reserved.</span>
           </div>

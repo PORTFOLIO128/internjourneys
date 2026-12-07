@@ -147,7 +147,7 @@ export default function ForgotPasswordPage() {
           <div className="lg:col-span-7 bg-white/95 backdrop-blur-md p-7 sm:p-10 flex flex-col justify-center space-y-6">
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#1D61FF] transition-colors self-start"
+              className="inline-flex min-h-11 items-center gap-2 self-start rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-500 transition-colors hover:border-blue-200 hover:text-[#1D61FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D61FF]"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Sign In</span>

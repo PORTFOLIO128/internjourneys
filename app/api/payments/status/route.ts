@@ -22,10 +22,23 @@ export async function GET(request: Request) {
     }
 
     const serviceClient = createServiceRoleSupabaseClient();
+    const { data: enrollment, error: enrollmentError } = await serviceClient
+      .from('internship_enrollments')
+      .select('id')
+      .eq('student_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (enrollmentError) throw enrollmentError;
+    if (!enrollment) {
+      return NextResponse.json({ paymentCompleted: false, pendingPayment: false, orderIds: [] });
+    }
+
     const { data: completedPayment, error: completedPaymentError } = await serviceClient
       .from('payments')
       .select('id')
       .eq('student_id', user.id)
+      .eq('enrollment_id', enrollment.id)
       .eq('purpose', 'Certificate fee')
       .eq('status', 'Completed')
       .in('provider', ['razorpay', 'cashfree'])
@@ -42,6 +55,7 @@ export async function GET(request: Request) {
       .from('payments')
       .select('provider_order_id')
       .eq('student_id', user.id)
+      .eq('enrollment_id', enrollment.id)
       .eq('purpose', 'Certificate fee')
       .eq('provider', 'razorpay')
       .eq('status', 'Pending')

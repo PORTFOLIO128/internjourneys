@@ -329,8 +329,10 @@ export default function PaymentsPage() {
             <div className="space-y-6 p-6 sm:p-8">
               <div className="flex items-center justify-between gap-4 border-b border-slate-100 pb-5">
                 <div>
-                  <p className="text-sm font-bold text-slate-900">Internship completion certificate</p>
-                  <p className="mt-1 text-xs text-slate-500">One-time certificate processing fee</p>
+                  <p className="text-sm font-bold text-slate-900">
+                    {user?.domain ? `${user.domain} certificate` : 'Internship completion certificate'}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">Certificate fee for this domain</p>
                 </div>
                 <p className="flex shrink-0 items-center text-2xl font-extrabold text-slate-900">
                   <IndianRupee className="h-5 w-5" />99
