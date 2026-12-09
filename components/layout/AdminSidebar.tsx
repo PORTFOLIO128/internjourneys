@@ -9,6 +9,7 @@ import {
   Layers,
   FileBadge,
   CreditCard,
+  TicketPercent,
   Menu,
   X,
   LogOut,
@@ -24,6 +25,7 @@ export const adminNavItems = [
   { label: 'Certificate & Offer Letter', href: '/admin/certificate-offer', icon: FileBadge },
   { label: 'Certificate Access', href: '/admin/certificate-access', icon: ShieldCheck },
   { label: 'Payments', href: '/admin/payments', icon: CreditCard },
+  { label: 'Coupons', href: '/admin/coupons', icon: TicketPercent },
 ];
 
 export const AdminSidebar: React.FC<{ children: React.ReactNode }> = ({ children }) => {

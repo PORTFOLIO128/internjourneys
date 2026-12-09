@@ -23,7 +23,7 @@ Only the Razorpay key ID may be exposed to the browser. Never expose the Razorpa
 
 ## Payments and database
 
-Certificate checkout uses a fixed ₹99 INR amount. Configure Razorpay webhooks to send `payment.captured` and `payment.failed` events to `/api/payments/razorpay-webhook`. Keep unresolved orders pending; mark a payment failed only after Razorpay confirms failure or confirms that Checkout closed before any payment attempt. No additional payment-status database migration is required.
+Certificate checkout charges ₹199 INR without a coupon and ₹99 INR with an active coupon. Apply the `supabase/migrations/20261209120000_certificate_coupons.sql` migration before enabling coupon checkout. Configure Razorpay webhooks to send `payment.captured` and `payment.failed` events to `/api/payments/razorpay-webhook`. Keep unresolved orders pending; mark a payment failed only after Razorpay confirms failure or confirms that Checkout closed before any payment attempt. Coupon usage is attributed from completed, provider-verified payment records.
 
 ## Checks
 
