@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { CERTIFICATE_FEE_PAIS, findCapturedRazorpayPayment } from '@/lib/payments/razorpay';
+import { getRazorpayCertificateAmountPaise, findCapturedRazorpayPayment } from '@/lib/payments/razorpay';
 import { createServerSupabaseClient, createServiceRoleSupabaseClient } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
 
     const { data: pendingPayments, error: paymentError } = await serviceClient
       .from('payments')
-      .select('provider_order_id')
+      .select('provider_order_id, amount')
       .eq('student_id', user.id)
       .eq('enrollment_id', enrollment.id)
       .eq('provider', 'razorpay')
@@ -65,7 +65,8 @@ export async function POST(request: Request) {
 
     for (const payment of pendingPayments || []) {
       if (!payment.provider_order_id) continue;
-      const paymentId = await findCapturedRazorpayPayment(payment.provider_order_id, CERTIFICATE_FEE_PAIS);
+      const expectedAmount = getRazorpayCertificateAmountPaise(Number(payment.amount));
+      const paymentId = await findCapturedRazorpayPayment(payment.provider_order_id, expectedAmount);
       if (!paymentId) continue;
 
       const { data: completedPayment, error: completionError } = await serviceClient

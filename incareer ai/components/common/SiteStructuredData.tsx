@@ -20,7 +20,7 @@ const structuredData = [
     },
     logo: `${SITE_URL}/assets/internjourneys-monogram.png`,
     description:
-      'Online and virtual internship platform for students across India, with project-based tasks. Registration, learning, and required tasks are free; certificate issuance costs ₹99.',
+      'Online and virtual internship platform for students across India, with project-based tasks. Registration, learning, and required tasks are free; certificate issuance costs ₹199, or ₹99 with a valid coupon.',
   },
   {
     '@context': 'https://schema.org',
@@ -29,7 +29,7 @@ const structuredData = [
     name: 'InternJourneys',
     url: SITE_URL,
     description:
-      'Find an online internship or virtual internship for students in India. Registration, learning, and required tasks are free; certificate issuance costs ₹99.',
+      'Find an online internship or virtual internship for students in India. Registration, learning, and required tasks are free; certificate issuance costs ₹199, or ₹99 with a valid coupon.',
     publisher: {
       '@id': `${SITE_URL}/#organization`,
     },
@@ -56,7 +56,7 @@ export function HomeStructuredData() {
     url: SITE_URL,
     name: 'Free Online & Virtual Internship for Students | InternJourneys',
     description:
-      'Find an online internship or virtual internship for students in India. Registration, learning, and required tasks are free; certificate issuance costs ₹99.',
+      'Find an online internship or virtual internship for students in India. Registration, learning, and required tasks are free; certificate issuance costs ₹199, or ₹99 with a valid coupon.',
     isPartOf: {
       '@id': `${SITE_URL}/#website`,
     },

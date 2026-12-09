@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   CERTIFICATE_FEE_PAIS,
   getRazorpayPaymentDisposition,
+  isMatchingCapturedRazorpayPayment,
   verifyRazorpayWebhookSignature,
   type RazorpayOrderPayment,
 } from '../lib/payments/razorpay';
@@ -66,6 +67,14 @@ test('does not treat a wrong-amount payment as successful', () => {
     disposition('attempted', 1, [{ ...capturedPayment, amount: 50 }]),
     'Pending'
   );
+});
+
+test('requires a captured payment to match the browser payment, order, and amount', () => {
+  assert.equal(isMatchingCapturedRazorpayPayment(capturedPayment, orderId, capturedPayment.id, CERTIFICATE_FEE_PAIS), true);
+  assert.equal(isMatchingCapturedRazorpayPayment({ ...capturedPayment, amount: 9900 }, orderId, capturedPayment.id, 9900), true);
+  assert.equal(isMatchingCapturedRazorpayPayment({ ...capturedPayment, amount: 9900 }, orderId, capturedPayment.id, CERTIFICATE_FEE_PAIS), false);
+  assert.equal(isMatchingCapturedRazorpayPayment({ ...capturedPayment, status: 'authorized', captured: false }, orderId, capturedPayment.id, CERTIFICATE_FEE_PAIS), false);
+  assert.equal(isMatchingCapturedRazorpayPayment(capturedPayment, orderId, 'another_payment', CERTIFICATE_FEE_PAIS), false);
 });
 
 test('validates Razorpay webhook signatures against the exact raw body', () => {

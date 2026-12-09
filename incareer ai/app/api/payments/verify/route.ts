@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createServiceRoleSupabaseClient, createServerSupabaseClient } from '@/lib/supabase/server';
-import { CERTIFICATE_FEE_RUPEES, verifyRazorpaySignature } from '@/lib/payments/razorpay';
+import {
+  getRazorpayCertificateAmountPaise,
+  getRazorpayOrderPayments,
+  isMatchingCapturedRazorpayPayment,
+  verifyRazorpaySignature,
+} from '@/lib/payments/razorpay';
 
 export const runtime = 'nodejs';
 
@@ -45,6 +50,9 @@ export async function POST(request: Request) {
     if (typeof body.signature !== 'string' || !body.signature) {
       return NextResponse.json({ error: 'A Razorpay payment signature is required.' }, { status: 400 });
     }
+    const orderId = body.orderId;
+    const paymentId = body.paymentId;
+    const signature = body.signature;
 
     const userClient = createServerSupabaseClient(accessToken);
     const { data: { user }, error: authError } = await userClient.auth.getUser(accessToken);
@@ -71,18 +79,20 @@ export async function POST(request: Request) {
       .eq('student_id', user.id)
       .eq('enrollment_id', enrollment.id)
       .eq('provider', 'razorpay')
-      .eq('provider_order_id', body.orderId)
+      .eq('provider_order_id', orderId)
       .maybeSingle();
 
     if (paymentError) throw paymentError;
     if (!paymentRecord) {
       return NextResponse.json({ error: 'Payment order not found.' }, { status: 404 });
     }
-    if (
-      paymentRecord.amount !== CERTIFICATE_FEE_RUPEES ||
-      paymentRecord.currency !== 'INR' ||
-      paymentRecord.purpose !== 'Certificate fee'
-    ) {
+    let expectedAmount: number;
+    try {
+      expectedAmount = getRazorpayCertificateAmountPaise(Number(paymentRecord.amount));
+    } catch {
+      return NextResponse.json({ error: 'This order is not eligible for certificate payment.' }, { status: 400 });
+    }
+    if (paymentRecord.currency !== 'INR' || paymentRecord.purpose !== 'Certificate fee') {
       return NextResponse.json({ error: 'This order is not eligible for certificate payment.' }, { status: 400 });
     }
     if (paymentRecord.status === 'Refunded') {
@@ -90,9 +100,9 @@ export async function POST(request: Request) {
     }
 
     const isValidSignature = verifyRazorpaySignature({
-      orderId: body.orderId,
-      paymentId: body.paymentId,
-      signature: body.signature,
+      orderId,
+      paymentId,
+      signature,
       keySecret: process.env.RAZORPAY_KEY_SECRET!,
     });
 
@@ -100,7 +110,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Payment signature verification failed.' }, { status: 400 });
     }
 
-    const completionAction = paymentRecord.status === 'Completed' && paymentRecord.provider_payment_id === body.paymentId
+    const providerPayments = await getRazorpayOrderPayments(orderId);
+    const capturedPayment = providerPayments.find((payment) =>
+      isMatchingCapturedRazorpayPayment(payment, orderId, paymentId, expectedAmount)
+    );
+    if (!capturedPayment) {
+      return NextResponse.json({ error: 'Razorpay has not confirmed a captured payment for this order.' }, { status: 409 });
+    }
+
+    const completionAction = paymentRecord.status === 'Completed' && paymentRecord.provider_payment_id === paymentId
       ? 'already-completed'
       : paymentRecord.status === 'Completed'
         ? 'conflict'
@@ -117,8 +135,8 @@ export async function POST(request: Request) {
       .from('payments')
       .update({
         status: 'Completed',
-        provider_payment_id: body.paymentId,
-        provider_signature: body.signature,
+        provider_payment_id: paymentId,
+        provider_signature: signature,
         paid_at: new Date().toISOString(),
       })
       .eq('id', paymentRecord.id)
@@ -133,7 +151,7 @@ export async function POST(request: Request) {
         .eq('id', paymentRecord.id)
         .maybeSingle();
       if (latestPaymentError) throw latestPaymentError;
-      if (latestPayment?.status !== 'Completed' || latestPayment.provider_payment_id !== body.paymentId) {
+      if (latestPayment?.status !== 'Completed' || latestPayment.provider_payment_id !== paymentId) {
         return NextResponse.json({ error: 'This order is no longer eligible for payment completion.' }, { status: 409 });
       }
     }

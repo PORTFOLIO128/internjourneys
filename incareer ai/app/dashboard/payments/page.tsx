@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2, CreditCard, IndianRupee, Loader2, 
 import Link from 'next/link';
 import { useAuth } from '@/lib/authContext';
 import { supabase } from '@/lib/supabase/client';
+import { CERTIFICATE_COUPON_DISCOUNT_RUPEES, CERTIFICATE_PRICE_RUPEES } from '@/lib/payments/coupon';
 
 declare global {
   interface Window {
@@ -58,6 +59,10 @@ interface RazorpayOrderResponse {
   key: string;
 }
 
+interface AppliedCoupon {
+  code: string;
+}
+
 function loadRazorpayCheckout() {
   if (window.Razorpay) return Promise.resolve(true);
 
@@ -101,6 +106,11 @@ export default function PaymentsPage() {
   const { user, isLoading: authLoading } = useAuth();
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
+  const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
+  const [couponError, setCouponError] = useState('');
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [paymentStatusLoading, setPaymentStatusLoading] = useState(true);
   const [paymentStatusError, setPaymentStatusError] = useState('');
   const [paymentCompleted, setPaymentCompleted] = useState(false);
@@ -240,6 +250,36 @@ export default function PaymentsPage() {
     }
   };
 
+  const applyCoupon = async () => {
+    setCouponLoading(true);
+    setCouponError('');
+    setAppliedCoupon(null);
+    try {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!session) throw new Error('Please sign in again to apply a coupon.');
+
+      const response = await fetch('/api/payments/validate-coupon', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ code: couponCode }),
+      });
+      const result = await response.json() as { code?: string; error?: string };
+      if (!response.ok || !result.code) {
+        throw new Error(result.error || 'This coupon code is invalid or inactive.');
+      }
+      setCouponCode(result.code);
+      setAppliedCoupon({ code: result.code });
+    } catch (applyError) {
+      setCouponError(applyError instanceof Error ? applyError.message : 'Could not validate this coupon.');
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
   const startPayment = async () => {
     setProcessing(true);
     setError('');
@@ -251,7 +291,11 @@ export default function PaymentsPage() {
 
       const orderResponse = await fetch('/api/payments/create-order', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${session.access_token}` },
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ couponCode: appliedCoupon?.code }),
       });
       const order = await orderResponse.json() as RazorpayOrderResponse & { error?: string };
       if (!orderResponse.ok) throw new Error(order.error || 'Could not start payment.');
@@ -269,6 +313,7 @@ export default function PaymentsPage() {
         description: 'Certificate fee',
         order_id: order.orderId,
         handler: async (response: RazorpaySuccessResponse) => {
+          setCheckoutOpen(false);
           const attempt = { response, accessToken: session.access_token };
           setPendingVerification(attempt);
           await confirmCapturedPayment(attempt);
@@ -281,12 +326,14 @@ export default function PaymentsPage() {
         theme: { color: '#4f46e5' },
         modal: {
           ondismiss: () => {
+            setCheckoutOpen(false);
             void resolveCheckout(order.orderId, session.access_token);
           },
         },
       });
 
       razorpayCheckout.on('payment.failed', (response) => {
+        setCheckoutOpen(false);
         setError(
           response.error?.description ||
           response.error?.reason ||
@@ -295,6 +342,7 @@ export default function PaymentsPage() {
       });
 
       razorpayCheckout.open();
+      setCheckoutOpen(true);
     } catch (paymentError) {
       setError(paymentError instanceof Error ? paymentError.message : 'Could not confirm payment.');
     } finally {
@@ -327,16 +375,57 @@ export default function PaymentsPage() {
             </div>
 
             <div className="space-y-6 p-6 sm:p-8">
-              <div className="flex items-center justify-between gap-4 border-b border-slate-100 pb-5">
+              <div className="space-y-3 border-b border-slate-100 pb-5">
                 <div>
                   <p className="text-sm font-bold text-slate-900">
                     {user?.domain ? `${user.domain} certificate` : 'Internship completion certificate'}
                   </p>
                   <p className="mt-1 text-xs text-slate-500">Certificate fee for this domain</p>
                 </div>
-                <p className="flex shrink-0 items-center text-2xl font-extrabold text-slate-900">
-                  <IndianRupee className="h-5 w-5" />99
-                </p>
+                <div className="grid gap-2 text-sm sm:max-w-sm">
+                  <div className="flex justify-between text-slate-600">
+                    <span>Original price</span><span>₹{CERTIFICATE_PRICE_RUPEES}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>Coupon discount</span>
+                    <span>{appliedCoupon ? `−₹${CERTIFICATE_COUPON_DISCOUNT_RUPEES}` : '₹0'}</span>
+                  </div>
+                  <div className="flex justify-between border-t border-slate-100 pt-2 font-extrabold text-slate-900">
+                    <span>Final price</span>
+                    <span>₹{appliedCoupon ? CERTIFICATE_PRICE_RUPEES - CERTIFICATE_COUPON_DISCOUNT_RUPEES : CERTIFICATE_PRICE_RUPEES}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="certificate-coupon" className="block text-sm font-bold text-slate-800">Coupon code</label>
+                <div className="flex gap-2">
+                  <input
+                    id="certificate-coupon"
+                    value={couponCode}
+                    onChange={(event) => {
+                      setCouponCode(event.target.value);
+                      setAppliedCoupon(null);
+                      setCouponError('');
+                    }}
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    maxLength={40}
+                    placeholder="Enter coupon code"
+                    disabled={processing || couponLoading || checkoutOpen || paymentCompleted}
+                    className="min-w-0 flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold uppercase text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-50"
+                  />
+                  <button
+                    type="button"
+                    onClick={applyCoupon}
+                    disabled={processing || couponLoading || checkoutOpen || paymentCompleted || !couponCode.trim()}
+                    className="rounded-xl border border-indigo-200 px-4 py-2.5 text-sm font-bold text-indigo-700 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {couponLoading ? 'Checking…' : appliedCoupon ? 'Applied' : 'Apply'}
+                  </button>
+                </div>
+                {appliedCoupon && <p role="status" className="text-xs font-semibold text-emerald-700">Coupon {appliedCoupon.code} applied.</p>}
+                {couponError && <p role="alert" className="text-xs font-semibold text-rose-700">{couponError}</p>}
               </div>
 
               <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
@@ -406,7 +495,7 @@ export default function PaymentsPage() {
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-60"
                   >
                     {processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <IndianRupee className="h-4 w-4" />}
-                    <span>{processing ? 'Processing...' : `Pay ₹99${user?.name ? `, ${user.name.split(' ')[0]}` : ''}`}</span>
+                    <span>{processing ? 'Processing...' : `Pay ₹${appliedCoupon ? CERTIFICATE_PRICE_RUPEES - CERTIFICATE_COUPON_DISCOUNT_RUPEES : CERTIFICATE_PRICE_RUPEES}${user?.name ? `, ${user.name.split(' ')[0]}` : ''}`}</span>
                     {!processing && <ArrowRight className="h-4 w-4" />}
                   </button>
                   <button

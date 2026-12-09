@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import {
-  CERTIFICATE_FEE_PAIS,
-  CERTIFICATE_FEE_RUPEES,
+  getRazorpayCertificateAmountPaise,
   verifyRazorpayWebhookSignature,
 } from '@/lib/payments/razorpay';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/server';
@@ -53,7 +52,7 @@ export async function POST(request: Request) {
   }
 
   const expectedStatus = event.event === 'payment.captured' ? 'captured' : 'failed';
-  if (payment.status !== expectedStatus || payment.amount !== CERTIFICATE_FEE_PAIS || payment.currency !== 'INR') {
+  if (payment.status !== expectedStatus || payment.currency !== 'INR') {
     return NextResponse.json({ error: 'Razorpay payment state or amount is invalid.' }, { status: 400 });
   }
 
@@ -68,8 +67,14 @@ export async function POST(request: Request) {
 
     if (lookupError) throw lookupError;
     if (!paymentRecord) return NextResponse.json({ received: true });
+    let expectedAmount: number;
+    try {
+      expectedAmount = getRazorpayCertificateAmountPaise(Number(paymentRecord.amount));
+    } catch {
+      return NextResponse.json({ error: 'Payment record amount is invalid.' }, { status: 400 });
+    }
     if (
-      paymentRecord.amount !== CERTIFICATE_FEE_RUPEES ||
+      payment.amount !== expectedAmount ||
       paymentRecord.currency !== 'INR' ||
       paymentRecord.purpose !== 'Certificate fee'
     ) {

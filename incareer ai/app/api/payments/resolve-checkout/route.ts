@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import {
-  CERTIFICATE_FEE_PAIS,
-  CERTIFICATE_FEE_RUPEES,
+  getRazorpayCertificateAmountPaise,
   inspectRazorpayOrder,
 } from '@/lib/payments/razorpay';
 import { createServerSupabaseClient, createServiceRoleSupabaseClient } from '@/lib/supabase/server';
@@ -57,11 +56,13 @@ export async function POST(request: Request) {
     if (!paymentRecord) {
       return NextResponse.json({ error: 'Checkout order was not found.' }, { status: 404 });
     }
-    if (
-      paymentRecord.amount !== CERTIFICATE_FEE_RUPEES ||
-      paymentRecord.currency !== 'INR' ||
-      paymentRecord.purpose !== 'Certificate fee'
-    ) {
+    let expectedAmount: number;
+    try {
+      expectedAmount = getRazorpayCertificateAmountPaise(Number(paymentRecord.amount));
+    } catch {
+      return NextResponse.json({ error: 'This order does not match the certificate fee.' }, { status: 400 });
+    }
+    if (paymentRecord.currency !== 'INR' || paymentRecord.purpose !== 'Certificate fee') {
       return NextResponse.json({ error: 'This order does not match the certificate fee.' }, { status: 400 });
     }
     if (paymentRecord.status === 'Refunded') {
@@ -78,7 +79,7 @@ export async function POST(request: Request) {
     try {
       const inspected = await inspectRazorpayOrder(
         body.orderId,
-        CERTIFICATE_FEE_PAIS
+        expectedAmount
       );
       disposition = inspected.disposition;
       capturedPayment = inspected.capturedPayment || null;

@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient, createServiceRoleSupabaseClient } from '@/lib/supabase/server';
+import { normalizeCouponCode } from '@/lib/payments/coupon';
 import {
-  CERTIFICATE_FEE_PAIS,
-  CERTIFICATE_FEE_RUPEES,
+  getCertificateFeeRupees,
+  getRazorpayCertificateAmountPaise,
   createRazorpayOrder,
   inspectRazorpayOrder,
 } from '@/lib/payments/razorpay';
@@ -45,6 +46,15 @@ export async function POST(request: Request) {
   }
 
   try {
+    const body = await request.json() as { couponCode?: unknown };
+    if (body.couponCode !== undefined && body.couponCode !== null && typeof body.couponCode !== 'string') {
+      return NextResponse.json({ error: 'Enter a valid coupon code.' }, { status: 400 });
+    }
+    const couponCode = body.couponCode ? normalizeCouponCode(body.couponCode) : null;
+    if (body.couponCode && !couponCode) {
+      return NextResponse.json({ error: 'Enter a valid coupon code.' }, { status: 400 });
+    }
+
     const supabase = createServerSupabaseClient(accessToken);
     const { data: { user }, error: authError } = await supabase.auth.getUser(accessToken);
     if (authError || !user) {
@@ -73,6 +83,20 @@ export async function POST(request: Request) {
     }
 
     const serviceSupabase = createServiceRoleSupabaseClient();
+    let coupon: { id: string; code: string; creator_name: string } | null = null;
+    if (couponCode) {
+      const { data: activeCoupon, error: couponError } = await serviceSupabase
+        .from('certificate_coupons')
+        .select('id, code, creator_name, is_active')
+        .eq('code', couponCode)
+        .maybeSingle();
+      if (couponError) throw couponError;
+      if (!activeCoupon?.is_active) {
+        return NextResponse.json({ error: 'This coupon code is invalid or inactive.' }, { status: 400 });
+      }
+      coupon = activeCoupon;
+    }
+
     const { data: enrollment, error: enrollmentError } = await serviceSupabase
       .from('internship_enrollments')
       .select('id')
@@ -103,7 +127,7 @@ export async function POST(request: Request) {
     stage = 'checking your previous payment attempt';
     const { data: pendingPayments, error: pendingLookupError } = await serviceSupabase
       .from('payments')
-      .select('id, provider_order_id')
+      .select('id, provider_order_id, amount')
       .eq('student_id', user.id)
       .eq('enrollment_id', enrollment.id)
       .eq('purpose', 'Certificate fee')
@@ -120,7 +144,7 @@ export async function POST(request: Request) {
       try {
         previousAttempt = await inspectRazorpayOrder(
           pendingPayment.provider_order_id,
-          CERTIFICATE_FEE_PAIS
+          getRazorpayCertificateAmountPaise(Number(pendingPayment.amount))
         );
       } catch (inspectError) {
         console.warn(`Could not inspect previous order ${pendingPayment.provider_order_id}:`, inspectError);
@@ -171,9 +195,11 @@ export async function POST(request: Request) {
 
     const receipt = `cert-${user.id.slice(0, 8)}-${Date.now().toString().slice(-8)}`;
     stage = 'creating the Razorpay order';
-    const order = await createRazorpayOrder(receipt, CERTIFICATE_FEE_PAIS);
+    const amountRupees = getCertificateFeeRupees(Boolean(coupon));
+    const amountPaise = amountRupees * 100;
+    const order = await createRazorpayOrder(receipt, amountPaise);
 
-    if (order.amount !== CERTIFICATE_FEE_PAIS || order.currency !== 'INR') {
+    if (order.amount !== amountPaise || order.currency !== 'INR') {
       throw new Error('Razorpay returned an invalid order response.');
     }
 
@@ -182,12 +208,16 @@ export async function POST(request: Request) {
       id: randomUUID(),
       student_id: user.id,
       enrollment_id: enrollment.id,
-      amount: CERTIFICATE_FEE_RUPEES,
+      amount: amountRupees,
       currency: 'INR',
       purpose: 'Certificate fee',
       provider: 'razorpay',
       provider_order_id: order.order_id,
       status: 'Pending',
+      coupon_id: coupon?.id || null,
+      coupon_code: coupon?.code || null,
+      coupon_creator_name: coupon?.creator_name || null,
+      student_email: user.email,
     });
     if (insertError) throw insertError;
 
@@ -195,6 +225,7 @@ export async function POST(request: Request) {
       orderId: order.order_id,
       amount: order.amount,
       currency: order.currency,
+      couponApplied: Boolean(coupon),
       key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID,
     });
   } catch (error) {

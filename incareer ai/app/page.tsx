@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     absolute: 'Free Online & Virtual Internship for Students | InternJourneys',
   },
   description:
-    'Find an online internship or virtual internship for students in India. Registration, learning, and required tasks are free; certificate issuance costs ₹99.',
+    'Find an online internship or virtual internship for students in India. Registration, learning, and required tasks are free; certificate issuance costs ₹199, or ₹99 with a valid coupon.',
   keywords: [
     'virtual internship',
     'online internship',
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Free Online & Virtual Internship for Students | InternJourneys',
     description:
-      'Find an online internship or virtual internship for students in India. Registration, learning, and required tasks are free; certificate issuance costs ₹99.',
+      'Find an online internship or virtual internship for students in India. Registration, learning, and required tasks are free; certificate issuance costs ₹199, or ₹99 with a valid coupon.',
     url: 'https://internjourneys.in/',
     siteName: 'InternJourneys',
     locale: 'en_IN',
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Free Online & Virtual Internship for Students | InternJourneys',
     description:
-      'Find an online internship or virtual internship for students in India. Registration, learning, and required tasks are free; certificate issuance costs ₹99.',
+      'Find an online internship or virtual internship for students in India. Registration, learning, and required tasks are free; certificate issuance costs ₹199, or ₹99 with a valid coupon.',
     images: ['/assets/hero-student.jpg'],
   },
 };

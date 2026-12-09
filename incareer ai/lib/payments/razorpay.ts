@@ -1,7 +1,26 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import {
+  CERTIFICATE_COUPON_DISCOUNT_RUPEES,
+  CERTIFICATE_PRICE_RUPEES,
+  COUPON_CERTIFICATE_PRICE_RUPEES,
+} from '@/lib/payments/coupon';
 
-export const CERTIFICATE_FEE_RUPEES = 99;
+export const CERTIFICATE_FEE_RUPEES = CERTIFICATE_PRICE_RUPEES;
 export const CERTIFICATE_FEE_PAIS = CERTIFICATE_FEE_RUPEES * 100;
+export const COUPON_CERTIFICATE_FEE_RUPEES = COUPON_CERTIFICATE_PRICE_RUPEES;
+export const COUPON_CERTIFICATE_FEE_PAIS = COUPON_CERTIFICATE_FEE_RUPEES * 100;
+export { CERTIFICATE_COUPON_DISCOUNT_RUPEES };
+
+export function getCertificateFeeRupees(hasCoupon: boolean) {
+  return hasCoupon ? COUPON_CERTIFICATE_FEE_RUPEES : CERTIFICATE_FEE_RUPEES;
+}
+
+export function getRazorpayCertificateAmountPaise(amountRupees: number) {
+  if (![CERTIFICATE_FEE_RUPEES, COUPON_CERTIFICATE_FEE_RUPEES].includes(amountRupees)) {
+    throw new Error('Certificate payment amount is invalid.');
+  }
+  return amountRupees * 100;
+}
 
 export interface RazorpayOrderResponse {
   id: string;
@@ -17,6 +36,20 @@ export interface RazorpayOrderPayment {
   currency: string;
   status: string;
   captured: boolean;
+}
+
+export function isMatchingCapturedRazorpayPayment(
+  payment: RazorpayOrderPayment,
+  orderId: string,
+  paymentId: string,
+  expectedAmount: number
+) {
+  return payment.id === paymentId &&
+    payment.order_id === orderId &&
+    payment.amount === expectedAmount &&
+    payment.currency === 'INR' &&
+    payment.status === 'captured' &&
+    payment.captured;
 }
 
 export type RazorpayPaymentDisposition = 'Completed' | 'Pending' | 'Failed' | 'Cancelled';
