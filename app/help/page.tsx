@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { DashboardNavbar } from '@/components/layout/DashboardNavbar';
 import { HelpCircle, Search, Mail, ChevronDown, ChevronUp } from 'lucide-react';
+import { manrope } from '../fonts';
 
 const faqs = [
   {
@@ -37,7 +38,7 @@ export default function HelpPage() {
   );
 
   return (
-    <div className="min-h-screen bg-background text-slate-900 font-sans flex flex-col antialiased">
+    <div className={`${manrope.variable} student-premium-typography min-h-screen bg-background text-slate-900 font-sans flex flex-col antialiased`}>
       <DashboardNavbar />
 
       <main id="main-content" className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">

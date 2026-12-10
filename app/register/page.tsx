@@ -7,7 +7,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { AuthBrandLogo } from '@/components/common/AuthBrandLogo';
 import { useAuth } from '@/lib/authContext';
 import { getActiveDomains } from '@/lib/supabase/queries';
-import { ArrowRight, ArrowLeft, AlertCircle, User, Mail, Phone, GraduationCap, Layers, Lock, CheckCircle2, ShieldCheck, Zap } from 'lucide-react';
+import { ArrowRight, ArrowLeft, AlertCircle, User, Mail, Phone, GraduationCap, Layers, Lock, Eye, EyeOff, CheckCircle2, ShieldCheck, Zap } from 'lucide-react';
 import { errorMessage } from '@/lib/errorMessage';
 
 export default function RegisterPage() {
@@ -30,6 +30,8 @@ function RegisterForm() {
   const { register } = useAuth();
   const shouldReduceMotion = useReducedMotion();
 
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [domains, setDomains] = useState<{ title: string; slug?: string }[]>([]);
   const [formData, setFormData] = useState({
     name: '',
@@ -190,27 +192,46 @@ function RegisterForm() {
 
           <motion.form {...fadeUp(0.18)} onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {fields.map(({ id, label, type, icon: Icon, key, placeholder }) => (
-                <div key={id} className="space-y-1">
-                  <label htmlFor={id} className="block text-xs font-semibold text-slate-700">
-                    {label}
-                  </label>
-                  <div className="relative group">
-                    <Icon className="w-4 h-4 text-slate-400 absolute left-3.5 top-3 transition-colors group-focus-within:text-[#1D61FF]" />
-                    <input
-                      id={id}
-                      type={type}
-                      required
-                      placeholder={placeholder}
-                      value={formData[key as keyof typeof formData] as string}
-                      onChange={(e) => setFormData({ ...formData, [key]: e.target.value })}
-                      {...(id === 'register-email' ? { pattern: '[^@]*@gmail\\.com', title: 'Please enter a valid Gmail address ending with @gmail.com' } : {})}
-                      {...(id === 'register-phone' ? { pattern: '[0-9]{10}', maxLength: 10, title: 'Mobile number must be exactly 10 digits' } : {})}
-                      className={`${inputCls} pl-10`}
-                    />
+              {fields.map(({ id, label, type, icon: Icon, key, placeholder }) => {
+                const isPasswordField = key === 'password' || key === 'confirmPassword';
+                const isPasswordVisible = key === 'password' ? showPassword : showConfirmPassword;
+
+                return (
+                  <div key={id} className="space-y-1">
+                    <label htmlFor={id} className="block text-xs font-semibold text-slate-700">
+                      {label}
+                    </label>
+                    <div className="relative group">
+                      <Icon className="w-4 h-4 text-slate-400 absolute left-3.5 top-3 transition-colors group-focus-within:text-[#1D61FF]" />
+                      <input
+                        id={id}
+                        type={isPasswordField ? (isPasswordVisible ? 'text' : 'password') : type}
+                        required
+                        placeholder={placeholder}
+                        value={formData[key as keyof typeof formData] as string}
+                        onChange={(e) => setFormData({ ...formData, [key]: e.target.value })}
+                        {...(id === 'register-email' ? { pattern: '[^@]*@gmail\\.com', title: 'Please enter a valid Gmail address ending with @gmail.com' } : {})}
+                        {...(id === 'register-phone' ? { pattern: '[0-9]{10}', maxLength: 10, title: 'Mobile number must be exactly 10 digits' } : {})}
+                        className={`${inputCls} pl-10 ${isPasswordField ? 'pr-11' : ''}`}
+                      />
+                      {isPasswordField && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (key === 'password') setShowPassword((visible) => !visible);
+                            else setShowConfirmPassword((visible) => !visible);
+                          }}
+                          aria-label={`${isPasswordVisible ? 'Hide' : 'Show'} ${key === 'password' ? 'password' : 'confirm password'}`}
+                          aria-pressed={isPasswordVisible}
+                          className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-slate-700"
+                        >
+                          {isPasswordVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
 
               {/* Graduation Year */}
               <div className="space-y-1">
