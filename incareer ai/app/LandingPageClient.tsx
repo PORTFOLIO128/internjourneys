@@ -58,21 +58,6 @@ export default function LandingPageClient({
   }, []);
 
   useEffect(() => {
-    if (!showRegisterPopup) return;
-
-    const previousOverflow = document.body.style.overflow;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setShowRegisterPopup(false);
-    };
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [showRegisterPopup]);
-
-  useEffect(() => {
     const updateFullscreenState = () => setIsVideoFullscreen(document.fullscreenElement === videoFrameRef.current);
     document.addEventListener('fullscreenchange', updateFullscreenState);
     return () => document.removeEventListener('fullscreenchange', updateFullscreenState);
@@ -124,42 +109,25 @@ export default function LandingPageClient({
   };
 
   useEffect(() => {
-    if (!isVideoFullscreen || document.fullscreenElement === videoFrameRef.current) return;
+    if (!showRegisterPopup && !mobileMenuOpen && !isVideoFullscreen) return;
 
     const previousOverflow = document.body.style.overflow;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsVideoFullscreen(false);
-    };
     document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', closeOnEscape);
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', closeOnEscape);
     };
-  }, [isVideoFullscreen]);
+  }, [showRegisterPopup, mobileMenuOpen, isVideoFullscreen]);
 
-  // Lock body scroll when mobile navigation drawer is open
   useEffect(() => {
-    if (mobileMenuOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (mobileMenuOpen) setMobileMenuOpen(false);
+      if (showRegisterPopup) setShowRegisterPopup(false);
+      if (isVideoFullscreen) setIsVideoFullscreen(false);
     };
-  }, [mobileMenuOpen]);
-
-  // Close mobile navigation drawer on Escape key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && mobileMenuOpen) {
-        setMobileMenuOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mobileMenuOpen]);
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [mobileMenuOpen, showRegisterPopup, isVideoFullscreen]);
 
   const landingFaqs = [
     {
@@ -181,10 +149,10 @@ export default function LandingPageClient({
 
       {/* 1. MAIN HEADER NAVIGATION NAVBAR */}
       <header className="sticky top-0 z-40 border-b border-white/60 bg-white/70 shadow-[0_8px_24px_rgba(15,23,42,0.06)] backdrop-blur-xl supports-[backdrop-filter]:bg-white/60">
-        <div className="mx-auto grid h-[72px] w-full max-w-[1600px] grid-cols-[1fr_auto] items-center gap-4 px-4 sm:px-6 lg:px-8 xl:grid-cols-[1fr_auto_1fr] 2xl:px-12">
+        <div className="mx-auto grid h-[72px] w-full max-w-[1600px] grid-cols-[auto_auto] items-center justify-center gap-[clamp(0.125rem,calc(10vw_-_30px),0.8125rem)] px-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:justify-between sm:gap-2 sm:px-6 lg:px-8 xl:grid-cols-[1fr_auto_1fr] 2xl:px-12">
 
           {/* Logo */}
-          <div className="flex items-center gap-6">
+          <div className="min-w-0 flex items-center gap-6">
             <Logo href="/" size="large" />
           </div>
 
@@ -221,7 +189,8 @@ export default function LandingPageClient({
           <div className="col-start-2 row-start-1 flex items-center justify-self-end gap-2 sm:gap-3 xl:hidden">
             <Link
               href="/register"
-              className="nav-cta-primary inline-flex min-h-10 items-center justify-center rounded-xl bg-[#1D61FF] px-3 py-2 text-xs font-extrabold text-white shadow-sm shadow-blue-500/25 whitespace-nowrap sm:px-4 sm:text-sm"
+              aria-label="Get started now"
+              className="nav-cta-primary inline-flex min-h-10 items-center justify-center rounded-xl bg-[#1D61FF] px-[clamp(0.125rem,1vw,0.375rem)] min-[320px]:px-[clamp(0.5rem,2.5vw,0.625rem)] py-2 text-[clamp(0.625rem,2.8vw,0.75rem)] min-[320px]:text-[clamp(0.625rem,3.2vw,0.8125rem)] font-extrabold text-white shadow-sm shadow-blue-500/25 whitespace-nowrap sm:px-4 sm:text-sm"
             >
               Get Started Now
             </Link>
@@ -242,12 +211,12 @@ export default function LandingPageClient({
         aria-label={`New batch starts ${batchStartDate}. Registration is open.`}
         className="batch-announcement relative z-30 overflow-hidden bg-gradient-to-r from-red-700 via-red-800 to-red-700 text-white shadow-sm"
       >
-        <div className="batch-announcement__track flex w-max items-center whitespace-nowrap py-2 text-[11px] font-extrabold sm:text-xs">
+        <div className="batch-announcement__track flex w-max items-center whitespace-nowrap py-2 text-[10px] font-extrabold sm:text-xs">
           {[0, 1].map((copy) => (
             <div
               key={copy}
               aria-hidden={copy === 1}
-              className="flex shrink-0 items-center gap-4 pr-4 sm:gap-7 sm:pr-7"
+              className="flex shrink-0 items-center gap-3 pr-3 sm:gap-7 sm:pr-7"
             >
               <span className="uppercase tracking-wide">New Batch Starting</span>
               <span className="text-amber-300">IN 1 DAY</span>
@@ -278,7 +247,7 @@ export default function LandingPageClient({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
+              transition={{ duration: shouldReduceMotion ? 0.01 : 0.2 }}
               onClick={() => setMobileMenuOpen(false)}
               className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs xl:hidden"
               aria-hidden="true"
@@ -286,10 +255,10 @@ export default function LandingPageClient({
 
             {/* Slide-out Drawer */}
             <motion.div
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 28, stiffness: 280 }}
+              initial={shouldReduceMotion ? { opacity: 0 } : { x: '100%', opacity: 0 }}
+              animate={shouldReduceMotion ? { opacity: 1 } : { x: 0, opacity: 1 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { x: '100%', opacity: 0 }}
+              transition={shouldReduceMotion ? { duration: 0.01 } : { type: 'spring', damping: 28, stiffness: 280 }}
               className="fixed top-0 right-0 bottom-0 z-50 flex w-full max-w-xs flex-col border-l border-slate-200 bg-white shadow-2xl xl:hidden"
               role="dialog"
               aria-modal="true"
@@ -301,7 +270,7 @@ export default function LandingPageClient({
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-50 text-blue-700 transition-colors hover:bg-blue-100"
                   aria-label="Close navigation menu"
                 >
                   <X className="w-5 h-5" />
@@ -322,10 +291,10 @@ export default function LandingPageClient({
                     key={item.label}
                     href={item.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-between py-3 px-3 rounded-xl hover:bg-blue-50/80 hover:text-[#1D61FF] transition-colors"
+                    className="flex items-center justify-between rounded-xl px-3 py-3 text-slate-700 transition-colors hover:bg-blue-50/80 hover:text-[#1D61FF]"
                   >
                     <span>{item.label}</span>
-                    <ArrowRight className="w-4 h-4 text-slate-400" />
+                    <ArrowRight className="h-4 w-4 text-blue-400" />
                   </a>
                 ))}
               </nav>
@@ -347,10 +316,7 @@ export default function LandingPageClient({
                   <span>Get Started</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
-                <p className="col-span-2 text-center text-[10px] text-slate-400 font-medium">
-                  100% Free Verified Virtual Internship
-                </p>
-                <p className="text-center text-[11px] text-slate-400 font-medium">
+                <p className="col-span-2 text-center text-[10px] font-medium text-slate-400">
                   100% Free Verified Virtual Internship
                 </p>
               </div>

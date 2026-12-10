@@ -4,7 +4,7 @@ import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Logo } from '@/components/common/Logo';
+import { AuthBrandLogo } from '@/components/common/AuthBrandLogo';
 import { useAuth } from '@/lib/authContext';
 import { getActiveDomains } from '@/lib/supabase/queries';
 import { ArrowRight, ArrowLeft, AlertCircle, User, Mail, Phone, GraduationCap, Layers, Lock, CheckCircle2, ShieldCheck, Zap } from 'lucide-react';
@@ -146,7 +146,7 @@ function RegisterForm() {
 
         {/* Logo on mobile */}
         <motion.div {...fadeUp(0)} className="flex justify-center mb-5">
-          <Logo href="/" className="text-white" />
+          <AuthBrandLogo className="w-56 sm:w-64" />
         </motion.div>
 
         {/* Mobile trust strip */}
@@ -309,6 +309,7 @@ function RegisterFallback() {
       className="min-h-screen flex flex-col items-center justify-center antialiased p-4"
       style={{ background: 'linear-gradient(135deg, #0f0e38 0%, #17164b 40%, #1a2a6c 70%, #1d61ff22 100%)' }}
     >
+      <AuthBrandLogo className="mb-5 w-56 sm:w-64" />
       <div className="w-full max-w-2xl bg-white/95 rounded-3xl shadow-2xl p-10 flex items-center gap-3 text-xs text-slate-500 font-medium">
         <svg className="w-4 h-4 animate-spin text-[#1D61FF]" fill="none" viewBox="0 0 24 24">
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />

@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { DashboardNavbar } from '@/components/layout/DashboardNavbar';
-import { ArrowLeft, ArrowRight, CheckCircle2, CreditCard, IndianRupee, Loader2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, CreditCard, IndianRupee, Loader2, ShieldCheck, X } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/authContext';
 import { supabase } from '@/lib/supabase/client';
@@ -104,12 +105,14 @@ async function verifyPayment(
 
 export default function PaymentsPage() {
   const { user, isLoading: authLoading } = useAuth();
+  const prefersReducedMotion = useReducedMotion();
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
   const [couponError, setCouponError] = useState('');
   const [couponLoading, setCouponLoading] = useState(false);
+  const [couponSuccessVisible, setCouponSuccessVisible] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [paymentStatusLoading, setPaymentStatusLoading] = useState(true);
   const [paymentStatusError, setPaymentStatusError] = useState('');
@@ -190,6 +193,12 @@ export default function PaymentsPage() {
     void refreshPaymentStatus();
   }, [authLoading, refreshPaymentStatus]);
 
+  useEffect(() => {
+    if (!couponSuccessVisible) return;
+    const timeoutId = window.setTimeout(() => setCouponSuccessVisible(false), 5000);
+    return () => window.clearTimeout(timeoutId);
+  }, [couponSuccessVisible]);
+
   const confirmCapturedPayment = async (attempt: NonNullable<typeof pendingVerification>) => {
     setProcessing(true);
     setError('');
@@ -254,6 +263,7 @@ export default function PaymentsPage() {
     setCouponLoading(true);
     setCouponError('');
     setAppliedCoupon(null);
+    setCouponSuccessVisible(false);
     try {
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
@@ -273,6 +283,7 @@ export default function PaymentsPage() {
       }
       setCouponCode(result.code);
       setAppliedCoupon({ code: result.code });
+      setCouponSuccessVisible(true);
     } catch (applyError) {
       setCouponError(applyError instanceof Error ? applyError.message : 'Could not validate this coupon.');
     } finally {
@@ -354,6 +365,52 @@ export default function PaymentsPage() {
     <div className="min-h-screen bg-background text-slate-900 font-sans flex flex-col antialiased">
       <DashboardNavbar />
 
+      <AnimatePresence>
+        {couponSuccessVisible && appliedCoupon && (
+          <motion.div
+            key={`coupon-success-${appliedCoupon.code}`}
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -16, scale: 0.96 }}
+            animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.96 }}
+            transition={prefersReducedMotion ? { duration: 0.01 } : { type: 'spring', stiffness: 340, damping: 24 }}
+            className="pointer-events-none fixed inset-x-0 top-4 z-[100] flex justify-center px-4"
+          >
+            <div
+              role="status"
+              aria-live="polite"
+              className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-emerald-200 bg-white p-4 shadow-xl shadow-emerald-950/10"
+            >
+              <motion.div
+                initial={prefersReducedMotion ? false : { scale: 0.5, rotate: -24 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={prefersReducedMotion ? { duration: 0.01 } : { type: 'spring', stiffness: 420, damping: 14, delay: 0.08 }}
+                aria-hidden="true"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600"
+              >
+                <CheckCircle2 className="h-7 w-7" />
+              </motion.div>
+              <div className="min-w-0 flex-1">
+                <p className="font-extrabold text-emerald-800">Congratulations!</p>
+                <p className="mt-1 text-sm font-bold text-slate-800">
+                  You unlocked ₹{CERTIFICATE_COUPON_DISCOUNT_RUPEES} OFF with {appliedCoupon.code}.
+                </p>
+                <p className="mt-1 text-xs text-slate-600">
+                  Your certificate fee is now ₹{CERTIFICATE_PRICE_RUPEES - CERTIFICATE_COUPON_DISCOUNT_RUPEES}.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCouponSuccessVisible(false)}
+                aria-label="Dismiss coupon congratulations message"
+                className="-mr-1 -mt-1 rounded-full p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         <div className="max-w-3xl space-y-6">
           <Link href="/dashboard/certifications" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-indigo-600">
@@ -407,6 +464,7 @@ export default function PaymentsPage() {
                       setCouponCode(event.target.value);
                       setAppliedCoupon(null);
                       setCouponError('');
+                      setCouponSuccessVisible(false);
                     }}
                     autoCapitalize="characters"
                     autoComplete="off"

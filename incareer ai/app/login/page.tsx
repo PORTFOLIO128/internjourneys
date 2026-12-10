@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Logo } from '@/components/common/Logo';
+import { AuthBrandLogo } from '@/components/common/AuthBrandLogo';
 import { Mail, Lock, ArrowRight, ArrowLeft, CheckCircle2, ShieldCheck, Zap } from 'lucide-react';
 import { useAuth } from '@/lib/authContext';
 import { errorMessage } from '@/lib/errorMessage';
@@ -90,7 +90,7 @@ export default function LoginPage() {
 
         {/* Top logo on mobile */}
         <motion.div {...fadeUp(0)} className="flex justify-center mb-6 lg:hidden">
-          <Logo href="/" className="text-white" />
+          <AuthBrandLogo className="w-56 sm:w-64" />
         </motion.div>
 
         <motion.div
@@ -107,7 +107,7 @@ export default function LoginPage() {
             <div className="absolute top-20 right-0 w-48 h-48 bg-blue-500/10 rounded-full blur-2xl pointer-events-none" />
 
             <div className="relative z-10 space-y-8">
-              <Logo href="/" className="text-white" />
+              <AuthBrandLogo className="w-56 sm:w-64" />
 
               <div className="space-y-3">
                 <h2 className="text-2xl xl:text-3xl font-bold text-white leading-snug">

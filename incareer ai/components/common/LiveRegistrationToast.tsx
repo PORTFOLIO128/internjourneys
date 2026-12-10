@@ -121,7 +121,7 @@ export const LiveRegistrationToast: React.FC = () => {
   return (
     <aside
       aria-label="Recent student activity"
-      className="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-30 max-w-[calc(100vw-32px)] sm:max-w-[340px] pointer-events-none"
+      className="pointer-events-none relative mx-auto w-[calc(100%-32px)] max-w-[340px] sm:fixed sm:bottom-6 sm:left-6 sm:mx-0 sm:w-auto sm:z-30"
     >
       <AnimatePresence mode="wait">
         {isVisible && (
@@ -131,7 +131,7 @@ export const LiveRegistrationToast: React.FC = () => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.95 }}
             transition={{ duration: 0.35, ease: 'easeOut' }}
-            className="pointer-events-auto bg-white/95 backdrop-blur-md rounded-2xl p-3.5 sm:p-4 shadow-xl shadow-slate-200/80 border border-slate-200/90 flex items-start gap-3 relative select-none"
+            className="pointer-events-auto mb-6 flex items-start gap-3 relative select-none rounded-2xl border border-slate-200/90 bg-white/95 p-3.5 shadow-xl shadow-slate-200/80 backdrop-blur-md sm:mb-0 sm:p-4"
           >
             {/* Student Avatar with Initials + Green Success Indicator */}
             <div className="relative shrink-0">
