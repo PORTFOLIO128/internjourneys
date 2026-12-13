@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-const description = 'Explore online internships and virtual internship programs for students in India. Browse active project tracks and guided task roadmaps. Registration, learning, and required tasks are free; certificate issuance costs ₹199, or ₹99 with a valid coupon.';
+const description = 'Explore online internships and virtual internship programs for students in India. Browse active project tracks and guided task roadmaps. Registration, learning, and required tasks are free; certificates cost ₹199, with valid coupon codes giving ₹100 off (₹99 total).';
 
 export const metadata: Metadata = {
   title: 'Online & Virtual Internship Programs for Students',

@@ -23,7 +23,7 @@ export default function PrivacyPolicyPage() {
     <PublicInfoLayout
       title="Privacy Policy"
       description="This policy describes personal information used to operate InternJourneys virtual internships, task submissions, payments and certificate verification."
-      updatedAt="2 June 2026"
+      updatedAt="13 December 2026"
     >
       <InfoSection title="1. Who is responsible">
         <p>InternJourneys, operated by proprietor VADIVEL BHUVANESH, is responsible for this service in Pudukkottai district, Tamil Nadu, India. For privacy questions or requests, email <a className="font-semibold text-indigo-600 hover:underline" href="mailto:internjourney26@gmail.com">internjourney26@gmail.com</a>.</p>
@@ -34,7 +34,7 @@ export default function PrivacyPolicyPage() {
           <li><strong>Account and identity:</strong> name, email address, authentication/account identifiers, and the phone number, college and graduation year supplied during registration. Supabase Auth manages authentication; the application also stores profile information in Supabase.</li>
           <li><strong>Learning activity:</strong> selected domain, enrollment and progress, task status, submitted links or text, and associated verification notes and timestamps.</li>
           <li><strong>Certificates:</strong> student and domain details, certificate identifier, issue and status information, and public verification details for issued certificates.</li>
-          <li><strong>Payment records:</strong> amount, currency, purpose, provider, order/payment reference identifiers, status and relevant timestamps. Payment credentials are handled through the provider checkout; do not send PINs, passwords or one-time passcodes to InternJourneys.</li>
+          <li><strong>Payment records:</strong> amount, currency, purpose, provider, order/payment reference identifiers, status and relevant timestamps. The standard certificate fee is ₹199 INR; a valid coupon code may reduce the fee by ₹100 to ₹99 INR, with the final price shown at checkout. Payment credentials are handled through Razorpay checkout; do not send PINs, passwords or one-time passcodes to InternJourneys.</li>
           <li><strong>Technical and operational information:</strong> Supabase session state is stored in browser session storage. Server logs may include operational events and error details. Upstash Redis is used to cache public internship-domain data. The inspected app code does not show a separate analytics or advertising tracker; hosting and service-provider logs may still be generated.</li>
         </ul>
       </InfoSection>
@@ -45,7 +45,7 @@ export default function PrivacyPolicyPage() {
 
       <InfoSection title="4. Service providers and sharing">
         <p>Supabase provides authentication, database and related application services. Cashfree processes checkout and payment transactions. Upstash Redis caches domain catalog responses. Information is shared with these providers only as needed for their service roles, and may be disclosed where required by law or to protect users and the service.</p>
-        <p>Cashfree receives information necessary to process a payment, such as order details and customer contact information. The payment provider’s own privacy terms apply to its processing.</p>
+        <p>Razorpay receives information necessary to process a payment, such as order details and customer contact information. The payment provider’s own privacy terms apply to its processing.</p>
       </InfoSection>
 
       <InfoSection title="5. Retention and deletion">

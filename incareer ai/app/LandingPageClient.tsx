@@ -450,27 +450,6 @@ export default function LandingPageClient({
                   </motion.div>
 
                   <motion.div
-                    animate={shouldReduceMotion ? undefined : { y: [0, 4, 0] }}
-                    transition={{ duration: 4.6, repeat: Infinity, ease: 'easeInOut', delay: 0.3 }}
-                    className="pointer-events-none flex flex-col items-center"
-                  >
-                    <div className="flex h-[4.5rem] w-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl border border-amber-200 bg-white/95 p-1.5 text-center text-amber-950 shadow-lg shadow-amber-900/10 sm:h-24 sm:w-24 sm:gap-1.5 sm:p-2">
-                      <Image
-                        src="/assets/msme.png"
-                        alt=""
-                        aria-hidden="true"
-                        width={28}
-                        height={28}
-                        className="h-5 w-5 object-contain sm:h-6 sm:w-6"
-                      />
-                      <span className="text-[9px] font-extrabold leading-tight sm:text-[10px]">MSME Registered</span>
-                    </div>
-                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 sm:h-6 sm:w-6">
-                      <path d="M12 1v17m-4-4 4 4 4-4" fill="none" stroke="#F0C66A" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
-                    </svg>
-                  </motion.div>
-
-                  <motion.div
                     animate={shouldReduceMotion ? undefined : { y: [0, -4, 0] }}
                     transition={{ duration: 4.4, repeat: Infinity, ease: 'easeInOut', delay: 0.6 }}
                     className="pointer-events-none flex flex-col items-center"

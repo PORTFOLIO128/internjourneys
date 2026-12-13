@@ -3,18 +3,18 @@ import { InfoSection, PublicInfoLayout } from '@/components/common/PublicInfoLay
 
 export const metadata: Metadata = {
   title: 'Refund & Cancellation Policy',
-  description: 'Review the certificate fee, payment issue, duplicate charge and cancellation process for InternJourneys.',
+  description: 'Review the ₹199 certificate fee, coupon-code price, payment issues, duplicate charges and cancellation process.',
   alternates: {
     canonical: '/refund-policy',
   },
   openGraph: {
     title: 'Refund & Cancellation Policy',
-    description: 'Review the certificate fee, payment issue, duplicate charge and cancellation process for InternJourneys.',
+    description: 'Review the ₹199 certificate fee, coupon-code price, payment issues, duplicate charges and cancellation process.',
     url: '/refund-policy',
   },
   twitter: {
     title: 'Refund & Cancellation Policy',
-    description: 'Review the certificate fee, payment issue, duplicate charge and cancellation process for InternJourneys.',
+    description: 'Review certificate pricing, coupon codes, payment issues, duplicate charges and cancellations.',
   },
 };
 
@@ -22,11 +22,11 @@ export default function RefundPolicyPage() {
   return (
     <PublicInfoLayout
       title="Refund & Cancellation Policy"
-      description="This policy explains the ₹199 certificate fee (or ₹99 with a valid coupon) and how to report duplicate, failed, pending or otherwise disputed payments."
-      updatedAt="2 June 2026"
+      description="The standard certificate fee is ₹199. Eligible coupon codes give ₹100 off (₹99 final fee); this policy covers payment issues, duplicate charges and cancellations."
+      updatedAt="13 December 2026"
     >
       <InfoSection title="1. Certificate fee and eligibility">
-        <p>The certificate processing fee is ₹199 INR, or ₹99 with a valid coupon, and the final amount is shown before checkout. Students must complete all required internship tasks and have a successful payment verified by the payment provider and InternJourneys before the certificate is issued. A pending payment or browser checkout message alone does not establish eligibility.</p>
+        <p>The standard certificate processing fee is ₹199 INR. A valid coupon code gives ₹100 off, making the final fee ₹99 INR; the applicable coupon and amount are shown before checkout. Students must complete all required internship tasks and have a successful payment verified by Razorpay and InternJourneys before the certificate is issued. A pending payment or browser checkout message alone does not establish eligibility.</p>
       </InfoSection>
 
       <InfoSection title="2. Suspected duplicate payments">
@@ -34,7 +34,7 @@ export default function RefundPolicyPage() {
       </InfoSection>
 
       <InfoSection title="3. Failed, pending or interrupted payments">
-        <p>If money appears to have been debited but the payment is pending, unsuccessful or the checkout was interrupted, contact support with your account email and transaction reference. We will check the payment status with Cashfree before determining the next step. Do not send card PINs, passwords, OTPs or other payment credentials.</p>
+        <p>If money appears to have been debited but the payment is pending, unsuccessful or the checkout was interrupted, contact support with your account email and transaction reference. We will check the payment status with Razorpay before determining the next step. Do not send card PINs, passwords, OTPs or other payment credentials.</p>
       </InfoSection>
 
       <InfoSection title="4. Successful payment but certificate unavailable">

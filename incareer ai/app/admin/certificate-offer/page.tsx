@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
   FileBadge,
   FileText,
@@ -44,7 +45,7 @@ export default function AdminCertificateOfferPage() {
     try {
       const certificates = await getIssuedCertificatesAdmin();
       if (Array.isArray(certificates) && certificates.length > 0) {
-        const latest = certificates[certificates.length - 1];
+        const latest = certificates[0];
         const fullName = latest.student_name || '';
         const domainName = latest.domain_name || '';
         if (fullName) setRecipientName(fullName);
@@ -110,6 +111,14 @@ export default function AdminCertificateOfferPage() {
           {error}
         </div>
       )}
+
+      <Link
+        href="/admin/certificate-access"
+        className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
+      >
+        <Download className="h-4 w-4" />
+        Download individual student certificates and offer letters or export student reports
+      </Link>
 
       {/* CERTIFICATE TAB */}
       {tab === 'certificate' && (

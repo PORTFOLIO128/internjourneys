@@ -12,7 +12,7 @@ const faqs = [
   },
   {
     q: "What do I need to access my certificate?",
-    a: "Pay the ₹199 certificate fee (or ₹99 with a valid coupon) and complete all required internship tasks to unlock your certificate in the Certifications tab."
+    a: "Pay the ₹199 certificate fee, or enter a valid coupon code at checkout for ₹100 off (₹99 total), and complete all required internship tasks to unlock your certificate in the Certifications tab."
   },
   {
     q: "How can I share my certificate on LinkedIn?",

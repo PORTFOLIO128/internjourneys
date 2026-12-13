@@ -165,8 +165,8 @@ test('Homepage SEO and Structured Data Verification', () => {
 
   // Meta description
   assert.ok(
-    pageFile.includes('Registration, learning, and required tasks are free; certificate issuance costs ₹199, or ₹99 with a valid coupon.'),
-    'Homepage meta description must accurately disclose the certificate fee'
+    pageFile.includes('certificates cost ₹199, with valid coupon codes giving ₹100 off (₹99 total).'),
+    'Homepage meta description must accurately disclose the certificate fee and coupon-code price'
   );
 
   // Canonical

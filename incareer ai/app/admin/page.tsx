@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { StatCard } from '@/components/admin/StatCard';
-import { getAdminPlatformStats } from '@/lib/supabase/queries';
+import { getAdminMonthlyRevenue, getAdminPlatformStats } from '@/lib/supabase/queries';
 import type { PlatformStats } from '@/lib/types';
 import { errorMessage } from '@/lib/errorMessage';
 
@@ -33,6 +33,7 @@ const emptyStats: PlatformStats = {
 
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState<PlatformStats>(emptyStats);
+  const [monthlyRevenue, setMonthlyRevenue] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,9 +42,10 @@ export default function AdminDashboardPage() {
       try {
         const data = await getAdminPlatformStats();
         if (data) setStats({ ...emptyStats, ...data });
+        setMonthlyRevenue(await getAdminMonthlyRevenue());
       } catch (err: unknown) {
         console.error('Failed to load admin stats:', err);
-        setError(errorMessage(err, 'Could not load dashboard statistics.'));
+        setError(errorMessage(err, 'Could not load dashboard statistics or monthly revenue.'));
       } finally {
         setLoading(false);
       }
@@ -80,8 +82,9 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Revenue + More stats */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
         <StatCard icon={IndianRupee} label="Total Revenue" value={`₹${stats.totalRevenue.toLocaleString('en-IN')}`} accent="indigo" sub={`₹${stats.pendingRevenue.toLocaleString('en-IN')} pending`} />
+        <StatCard icon={IndianRupee} label="Monthly Revenue" value={`₹${monthlyRevenue.toLocaleString('en-IN')}`} accent="emerald" sub="Current month · Completed payments" />
         <StatCard icon={Clock3} label="Pending Payments" value={stats.pendingPayments} accent="amber" />
         <StatCard icon={BadgeCheck} label="Certificates Issued" value={stats.issuedCertificates} accent="emerald" />
         <StatCard icon={TrendingUp} label="Total Applications" value={stats.totalApplications} accent="sky" />

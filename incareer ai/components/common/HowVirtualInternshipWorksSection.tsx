@@ -26,7 +26,7 @@ export const HowVirtualInternshipWorksSection: React.FC = () => {
       stepNum: '04',
       badgeNum: '4',
       title: 'Earn Certification',
-      description: 'Complete required tasks and pay the ₹199 certificate fee, or ₹99 with a valid coupon. Your certificate is available after payment verification and eligibility confirmation.',
+      description: 'Complete required tasks and pay the ₹199 certificate fee; a valid coupon code takes ₹100 off, making the final fee ₹99. Your certificate is available after payment verification and eligibility confirmation.',
     },
   ];
 
