@@ -3,13 +3,39 @@
 import { supabase } from './client';
 import { DomainRow, StudentTaskRow, TaskRow, mapStudentTask } from './types';
 import { sortTasksBySequence } from '@/lib/taskOrdering';
-import type { PlatformStats, UserProfile, InternshipApplication, ApplicationStatus, AdminPayment, StudentCertificateAccess, AdminCertificateAccess } from '@/lib/types';
+import type {
+  PlatformStats,
+  UserProfile,
+  InternshipApplication,
+  ApplicationStatus,
+  AdminPayment,
+  AdminPaymentPage,
+  StudentCertificateAccess,
+  AdminCertificateAccessPage,
+  AdminIssuedCertificate,
+} from '@/lib/types';
 
 export async function getActiveDomains() {
   const response = await fetch('/api/domains', { cache: 'no-store' });
   const payload = await response.json();
   if (!response.ok) throw new Error(payload.error || 'Could not load internship domains.');
   return (payload || []) as DomainRow[];
+}
+
+function unwrapRpcPage<T>(data: unknown, fn: string): { items: T[]; hasMore: boolean; summary: unknown } {
+  const value = unwrap<unknown>(data, fn);
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`Invalid ${fn} response.`);
+  }
+  const result = value as Record<string, unknown>;
+  if (!Array.isArray(result.items) || typeof result.has_more !== 'boolean') {
+    throw new Error(`Invalid ${fn} response.`);
+  }
+  return {
+    items: result.items as T[],
+    hasMore: result.has_more,
+    summary: result.summary,
+  };
 }
 
 export async function getDomainBySlug(slug: string) {
@@ -246,6 +272,7 @@ interface AdminStudentOverviewRow {
   id: string;
   full_name: string | null;
   initials: string | null;
+  created_at: string | null;
   domain: string | null;
   start_date: string | null;
   enrollment_status: string | null;
@@ -255,8 +282,7 @@ interface AdminStudentOverviewRow {
   graduation_year: string | null;
 }
 
-interface AdminStudentDomainProgressRow {
-  student_id: string;
+interface AdminStudentOverviewPageRow extends AdminStudentOverviewRow {
   domain_count: number;
   completed_domain_count: number;
   domain_names: string[] | null;
@@ -274,6 +300,7 @@ interface AdminSubmissionOverviewRow {
 
 interface AdminPaymentOverviewRow {
   id: string;
+  student_id: string;
   student_name: string | null;
   purpose: string | null;
   amount: number | string | null;
@@ -307,40 +334,48 @@ export async function getAdminPlatformStats(): Promise<PlatformStats> {
   return unwrap<PlatformStats>(data, 'admin_dashboard_stats');
 }
 
-export async function getAdminStudents(): Promise<UserProfile[]> {
-  const [overviewResponse, progressResponse] = await Promise.all([
-    supabase.rpc('admin_student_overview'),
-    supabase.rpc('admin_student_domain_progress'),
-  ]);
-  if (overviewResponse.error) throw overviewResponse.error;
-  if (progressResponse.error) throw progressResponse.error;
+export async function getAdminMonthlyRevenue(): Promise<number> {
+  const { data, error } = await supabase.rpc('admin_monthly_revenue');
+  if (error) throw error;
+  const revenue = Number(unwrap<number | string>(data, 'admin_monthly_revenue'));
+  if (!Number.isFinite(revenue)) throw new Error('Monthly revenue data is invalid.');
+  return revenue;
+}
 
-  const rows = unwrap<AdminStudentOverviewRow[] | null>(
-    overviewResponse.data,
-    'admin_student_overview'
-  ) || [];
-  const progressRows = unwrap<AdminStudentDomainProgressRow[] | null>(
-    progressResponse.data,
-    'admin_student_domain_progress'
-  ) || [];
-  const progressByStudent = new Map(progressRows.map((row) => [row.student_id, row]));
+export async function getAdminStudents(filters: {
+  date: string | null;
+  search: string;
+  limit: number;
+  offset: number;
+}): Promise<{ students: UserProfile[]; hasMore: boolean }> {
+  const { data, error } = await supabase.rpc('admin_student_overview_page', {
+    p_filter_date: filters.date,
+    p_search: filters.search || null,
+    p_limit: filters.limit,
+    p_offset: filters.offset,
+  });
+  if (error) throw error;
 
-  return rows.map((r) => ({
-    id: r.id,
-    name: r.full_name || 'Student',
-    initials: r.initials || initialsOf(r.full_name),
-    internId: `CAI-${r.id.slice(0, 8).toUpperCase()}`,
-    domain: r.domain || 'Not Enrolled',
-    joinedOn: r.start_date || '—',
-    status: studentStatusFromEnrollment(r.enrollment_status),
-    totalInternships: progressByStudent.get(r.id)?.domain_count || 0,
-    completedInternships: progressByStudent.get(r.id)?.completed_domain_count || 0,
-    internshipDomains: progressByStudent.get(r.id)?.domain_names || [],
-    email: r.email || '',
-    phone: r.phone || '',
-    college: r.college || '',
-    graduationYear: r.graduation_year || '',
-  }));
+  const page = unwrapRpcPage<AdminStudentOverviewPageRow>(data, 'admin_student_overview_page');
+  return {
+    hasMore: page.hasMore,
+    students: page.items.map((row) => ({
+      id: row.id,
+      name: row.full_name || 'Student',
+      initials: row.initials || initialsOf(row.full_name),
+      internId: `CAI-${row.id.slice(0, 8).toUpperCase()}`,
+      domain: row.domain || 'Not Enrolled',
+      joinedOn: row.start_date || row.created_at || '—',
+      status: studentStatusFromEnrollment(row.enrollment_status),
+      totalInternships: row.domain_count || 0,
+      completedInternships: row.completed_domain_count || 0,
+      internshipDomains: row.domain_names || [],
+      email: row.email || '',
+      phone: row.phone || '',
+      college: row.college || '',
+      graduationYear: row.graduation_year || '',
+    })),
+  };
 }
 
 export async function setStudentEnrollmentStatus(userId: string, active: boolean) {
@@ -378,23 +413,63 @@ export async function reviewSubmission(studentTaskId: string, approved: boolean,
   if (error) throw error;
 }
 
-export async function getAdminPayments(): Promise<AdminPayment[]> {
-  const { data, error } = await supabase.rpc('admin_payment_overview');
+export async function getAdminPayments(
+  filters: {
+    date: string | null;
+    status: AdminPayment['status'] | null;
+    search: string;
+    limit: number;
+    offset: number;
+  }
+): Promise<AdminPaymentPage> {
+  const { data, error } = await supabase.rpc('admin_payment_overview_page', {
+    p_filter_date: filters.date,
+    p_status: filters.status,
+    p_search: filters.search || null,
+    p_limit: filters.limit,
+    p_offset: filters.offset,
+  });
   if (error) throw error;
-  const rows = unwrap<AdminPaymentOverviewRow[] | null>(data, 'admin_payment_overview') || [];
-  return rows.map((r) => ({
-    id: r.id,
-    studentName: r.student_name || 'Student',
-    internId: `CAI-${'X'}`,
-    purpose: r.purpose || '',
-    amount: Number(r.amount) || 0,
-    currency: r.currency || 'INR',
-    status: r.status === 'Completed' || r.status === 'Failed' || r.status === 'Refunded'
-      ? r.status
-      : 'Pending',
-    date: r.created_at ? new Date(r.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—',
-    transactionId: r.provider_payment_id || r.provider_order_id || undefined,
-  }));
+  const page = unwrapRpcPage<AdminPaymentOverviewRow>(data, 'admin_payment_overview_page');
+  const rawSummary = page.summary;
+  if (!rawSummary || typeof rawSummary !== 'object' || Array.isArray(rawSummary)) {
+    throw new Error('Payment summary data is invalid.');
+  }
+  const summaryData = rawSummary as Record<string, unknown>;
+  const summary = {
+    totalCount: Number(summaryData.total_count),
+    completedCount: Number(summaryData.completed_count),
+    pendingCount: Number(summaryData.pending_count),
+    completedAmount: Number(summaryData.completed_amount),
+    pendingAmount: Number(summaryData.pending_amount),
+  };
+  if (Object.values(summary).some((value) => !Number.isFinite(value))) {
+    throw new Error('Payment summary data is invalid.');
+  }
+
+  return {
+    hasMore: page.hasMore,
+    summary,
+    payments: page.items.map((row) => ({
+      id: row.id,
+      studentName: row.student_name || 'Student',
+      internId: `CAI-${row.student_id.slice(0, 8).toUpperCase()}`,
+      purpose: row.purpose || '',
+      amount: Number(row.amount) || 0,
+      currency: row.currency || 'INR',
+      status: row.status === 'Completed' || row.status === 'Failed' || row.status === 'Refunded'
+        ? row.status
+        : 'Pending',
+      date: row.created_at ? new Date(row.created_at).toLocaleDateString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }) : '—',
+      createdAt: row.created_at || '',
+      transactionId: row.provider_payment_id || row.provider_order_id || undefined,
+    })),
+  };
 }
 
 export async function updatePaymentStatus(paymentId: string, status: string) {
@@ -441,10 +516,47 @@ export async function getIssuedCertificateForEnrollment(
   return data as NonNullable<StudentCertificateAccess['certificate']> | null;
 }
 
-export async function getAdminCertificateAccess(): Promise<AdminCertificateAccess[]> {
-  const { data, error } = await supabase.rpc('admin_certificate_access_overview');
+export async function getAdminCertificateAccessPage(filters: {
+  dateBasis: 'joined' | 'payment';
+  dateSplit: 'all' | 'month' | 'year' | 'date';
+  dateValue: string;
+  completion: 'all' | 'complete' | 'incomplete';
+  payment: 'all' | 'paid' | 'unpaid';
+  search: string;
+  limit: number;
+  offset: number;
+}): Promise<AdminCertificateAccessPage> {
+  const { data, error } = await supabase.rpc('admin_certificate_access_page', {
+    p_date_basis: filters.dateBasis,
+    p_date_split: filters.dateSplit,
+    p_date_value: filters.dateValue || null,
+    p_completion_filter: filters.completion,
+    p_payment_filter: filters.payment,
+    p_search: filters.search || null,
+    p_limit: filters.limit,
+    p_offset: filters.offset,
+  });
   if (error) throw error;
-  return unwrap<AdminCertificateAccess[]>(data, 'admin_certificate_access_overview');
+  const page = unwrapRpcPage<AdminCertificateAccessPage['records'][number]>(
+    data,
+    'admin_certificate_access_page'
+  );
+  const rawSummary = page.summary;
+  if (!rawSummary || typeof rawSummary !== 'object' || Array.isArray(rawSummary)) {
+    throw new Error('Certificate access summary data is invalid.');
+  }
+  const summaryData = rawSummary as Record<string, unknown>;
+  const summary = {
+    totalCount: Number(summaryData.total_count),
+    paidCount: Number(summaryData.paid_count),
+    unlockedCount: Number(summaryData.unlocked_count),
+    overrideCount: Number(summaryData.override_count),
+  };
+  if (Object.values(summary).some((value) => !Number.isFinite(value))) {
+    throw new Error('Certificate access summary data is invalid.');
+  }
+
+  return { records: page.items, hasMore: page.hasMore, summary };
 }
 
 export async function setAdminCertificateAccess(studentId: string, enabled: boolean, note = '') {
@@ -457,24 +569,29 @@ export async function setAdminCertificateAccess(studentId: string, enabled: bool
   if (error) throw error;
 }
 
-export async function getIssuedCertificatesAdmin() {
+export async function getIssuedCertificatesAdmin(): Promise<AdminIssuedCertificate[]> {
   const { data, error } = await supabase
     .from('certificates')
-    .select('certificate_id, issue_date, status, student_id, domain_id')
-    .order('created_at', { ascending: false });
+    .select('id, certificate_id, issue_date, status, student_id, domain_id, enrollment_id, student_name, domain_name, verification_url')
+    .order('created_at', { ascending: false })
+    .limit(1);
   if (error) throw error;
   const certificates = data || [];
   const studentIds = certificates.map((certificate) => certificate.student_id).filter(Boolean);
   const domainIds = certificates.map((certificate) => certificate.domain_id).filter(Boolean);
-  const [{ data: profiles, error: profilesError }, { data: domains, error: domainsError }] = await Promise.all([
-    supabase.from('profiles').select('id, full_name').in('id', studentIds),
-    supabase.from('domains').select('id, name').in('id', domainIds),
+  const [profilesResponse, domainsResponse] = await Promise.all([
+    studentIds.length
+      ? supabase.from('profiles').select('id, full_name').in('id', studentIds)
+      : Promise.resolve({ data: [], error: null }),
+    domainIds.length
+      ? supabase.from('domains').select('id, name').in('id', domainIds)
+      : Promise.resolve({ data: [], error: null }),
   ]);
-  if (profilesError) throw profilesError;
-  if (domainsError) throw domainsError;
+  if (profilesResponse.error) throw profilesResponse.error;
+  if (domainsResponse.error) throw domainsResponse.error;
   return certificates.map((certificate) => ({
     ...certificate,
-    student_name: profiles?.find((profile) => profile.id === certificate.student_id)?.full_name || '',
-    domain_name: domains?.find((domain) => domain.id === certificate.domain_id)?.name || '',
+    student_name: certificate.student_name || profilesResponse.data?.find((profile) => profile.id === certificate.student_id)?.full_name || '',
+    domain_name: certificate.domain_name || domainsResponse.data?.find((domain) => domain.id === certificate.domain_id)?.name || '',
   }));
 }

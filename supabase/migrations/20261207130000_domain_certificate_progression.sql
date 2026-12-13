@@ -225,7 +225,7 @@ begin
   end if;
 
   if not public.certificate_payment_is_verified(current_student, current_enrollment.id) then
-    raise exception 'Pay the ₹99 certificate fee for your current domain first';
+    raise exception 'Pay the ₹199 certificate fee (or ₹99 with a valid coupon) for your current domain first';
   end if;
 
   if not exists (

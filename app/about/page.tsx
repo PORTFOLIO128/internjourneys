@@ -4,18 +4,18 @@ import { InfoSection, PublicInfoLayout } from '@/components/common/PublicInfoLay
 
 export const metadata: Metadata = {
   title: 'About Us',
-  description: 'Learn about InternJourneys, its virtual internship tracks, project-based learning approach, and business operator.',
+  description: 'Learn about InternJourneys, virtual internship tracks, project-based learning, and the ₹199 certificate fee with coupon-code savings.',
   alternates: {
     canonical: '/about',
   },
   openGraph: {
     title: 'About InternJourneys',
-    description: 'Learn about InternJourneys, its virtual internship tracks, project-based learning approach, and business operator.',
+    description: 'Learn about InternJourneys, virtual internship tracks, project-based learning, and the ₹199 certificate fee with coupon-code savings.',
     url: '/about',
   },
   twitter: {
     title: 'About InternJourneys',
-    description: 'Learn about InternJourneys and its virtual internship tracks.',
+    description: 'Learn about InternJourneys, virtual internships, certificate pricing, and coupon-code savings.',
   },
 };
 
@@ -50,7 +50,7 @@ export default function AboutPage() {
           <li>Browse the active internship domains and choose a learning track.</li>
           <li>Create an account and enroll in a domain.</li>
           <li>Complete the required tasks and submit work for the platform’s configured verification workflow.</li>
-          <li>Complete all required tasks and pay the ₹199 INR certificate fee, or ₹99 with a valid coupon. The certificate is made available once payment is verified and eligibility is confirmed.</li>
+          <li>Complete all required tasks and pay the ₹199 INR certificate fee. Enter a valid coupon code at checkout to receive ₹100 off and pay ₹99. The final amount is shown before payment, and the certificate is made available once payment is verified and eligibility is confirmed.</li>
           <li>Use the certificate identifier on the certificate verification page to check an issued certificate.</li>
         </ol>
       </InfoSection>
@@ -63,7 +63,7 @@ export default function AboutPage() {
       </InfoSection>
 
       <InfoSection title="Certificates and outcomes">
-        <p>Certificates are issued only after successful payment verification and completion of all required tasks. Issued certificates have a verification identifier. Participation does not guarantee employment, placement, academic credit or recognition by a specific institution or employer.</p>
+        <p>The standard certificate fee is ₹199 INR. A valid coupon code reduces the fee by ₹100, to ₹99 INR; the eligible coupon and final amount are displayed at checkout. Certificates are issued only after successful payment verification and completion of all required tasks. Issued certificates have a verification identifier. Participation does not guarantee employment, placement, academic credit or recognition by a specific institution or employer.</p>
       </InfoSection>
 
       <InfoSection title="Contact">

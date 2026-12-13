@@ -1,4 +1,5 @@
 import QRCode from 'qrcode';
+import { jsPDF } from 'jspdf';
 import signatureImage from '@/assets/signature of the founder.png';
 
 export interface CertificateCanvasData {
@@ -72,9 +73,10 @@ export async function generateCertificate(
   templateUrl: string,
   data: CertificateCanvasData,
 ) {
-  const [image, signature] = await Promise.all([
+  const [image, signature, msmeLogo] = await Promise.all([
     loadImage(templateUrl),
     loadImage(signatureImage.src),
+    loadImage('/assets/ownmsme.webp'),
   ]);
 
   const canvas = document.createElement('canvas');
@@ -84,6 +86,9 @@ export async function generateCertificate(
   if (!context) throw new Error('Certificate canvas is not supported in this browser.');
 
   context.drawImage(image, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  context.fillStyle = '#ffffff';
+  context.fillRect(1060, 30, 190, 170);
+  context.drawImage(msmeLogo, 1080, 36, 150, 150);
 
   // The template leaves a blank field below "This is to certify that".
   drawCenteredText(context, data.studentName.trim(), 745, 462, 900, 58, 'Georgia, serif', 'italic', '700');
@@ -127,4 +132,29 @@ export function certificateFileName(studentName: string) {
     .replace(/[^a-zA-Z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '') || 'Student';
   return `InternJourneys_Certificate_${safeName}.png`;
+}
+
+export function certificatePdfFileName(studentName: string) {
+  return certificateFileName(studentName).replace(/\.png$/, '.pdf');
+}
+
+export function createCertificatePdf(canvas: HTMLCanvasElement) {
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const scale = Math.min(pageWidth / canvas.width, pageHeight / canvas.height);
+  const imageWidth = canvas.width * scale;
+  const imageHeight = canvas.height * scale;
+
+  doc.addImage(
+    canvas.toDataURL('image/png'),
+    'PNG',
+    (pageWidth - imageWidth) / 2,
+    (pageHeight - imageHeight) / 2,
+    imageWidth,
+    imageHeight,
+    undefined,
+    'FAST'
+  );
+  return doc;
 }

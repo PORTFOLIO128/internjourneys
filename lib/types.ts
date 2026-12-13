@@ -145,6 +145,19 @@ export interface AdminCertificateAccess {
   access_unlocked: boolean;
 }
 
+export interface AdminIssuedCertificate {
+  id: string;
+  certificate_id: string;
+  issue_date: string | null;
+  status: string;
+  student_id: string;
+  domain_id: string | null;
+  enrollment_id: string | null;
+  student_name: string;
+  domain_name: string;
+  verification_url: string | null;
+}
+
 /* ---------- Admin Dashboard Types ---------- */
 
 export type ApplicationStatus = 'Pending' | 'Approved' | 'Rejected' | 'In Review';
@@ -191,7 +204,39 @@ export interface AdminPayment {
   currency: string;
   status: 'Pending' | 'Completed' | 'Failed' | 'Refunded';
   date: string;
+  createdAt: string;
   transactionId?: string;
+}
+
+export interface AdminPaymentSummary {
+  totalCount: number;
+  completedCount: number;
+  pendingCount: number;
+  completedAmount: number;
+  pendingAmount: number;
+}
+
+export interface AdminPaymentPage {
+  payments: AdminPayment[];
+  hasMore: boolean;
+  summary: AdminPaymentSummary;
+}
+
+export interface AdminCertificateAccessPageItem {
+  access: AdminCertificateAccess;
+  profile: Pick<UserProfile, 'name' | 'internId' | 'joinedOn' | 'phone' | 'college' | 'graduationYear'>;
+  certificate: AdminIssuedCertificate | null;
+}
+
+export interface AdminCertificateAccessPage {
+  records: AdminCertificateAccessPageItem[];
+  hasMore: boolean;
+  summary: {
+    totalCount: number;
+    paidCount: number;
+    unlockedCount: number;
+    overrideCount: number;
+  };
 }
 
 export interface AdminUser {

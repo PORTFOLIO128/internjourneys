@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { DashboardNavbar } from '@/components/layout/DashboardNavbar';
 import { CertificateData } from '@/lib/types';
-import { Award, ShieldCheck, Download, AlertTriangle, Lock, Loader2, ArrowRight, IndianRupee, CheckCircle2 } from 'lucide-react';
+import { Award, ShieldCheck, Download, FileDown, AlertTriangle, Lock, Loader2, ArrowRight, IndianRupee, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/authContext';
 import { supabase } from '@/lib/supabase/client';
@@ -12,7 +12,12 @@ import {
   getIssuedCertificateForEnrollment,
   issueCertificateForCurrentStudent,
 } from '@/lib/supabase/queries';
-import { certificateFileName, generateCertificate } from '@/utils/certificateGenerator';
+import {
+  certificateFileName,
+  certificatePdfFileName,
+  createCertificatePdf,
+  generateCertificate,
+} from '@/utils/certificateGenerator';
 import { certificateVerificationUrl } from '@/utils/certificateVerificationUrl';
 import type { StudentCertificateAccess } from '@/lib/types';
 import certificateTemplate from '@/assets/finalcert.png';
@@ -31,6 +36,7 @@ export default function CertificationsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [downloading, setDownloading] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [previewUrl, setPreviewUrl] = useState('');
   const [generatingPreview, setGeneratingPreview] = useState(false);
   const [access, setAccess] = useState<StudentCertificateAccess | null>(null);
@@ -144,6 +150,19 @@ export default function CertificationsPage() {
     }
   };
 
+  const handleDownloadPdf = async () => {
+    try {
+      setDownloadingPdf(true);
+      const canvas = await createCertificateCanvas();
+      const doc = createCertificatePdf(canvas);
+      doc.save(certificatePdfFileName(certificate?.studentName || 'Student'));
+    } catch (err: unknown) {
+      alert(errorMessage(err, 'Could not download certificate PDF.'));
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background text-slate-900 font-sans flex flex-col antialiased">
       <DashboardNavbar />
@@ -245,7 +264,7 @@ export default function CertificationsPage() {
                 <Link href="/help" className="text-sm font-bold text-indigo-600 hover:text-indigo-700">Contact support</Link>
               ) : (
                 <>
-                  <p className="text-sm text-slate-600">Pay ₹199, or ₹99 with a valid coupon. Your certificate unlocks after payment and verification of all required tasks.</p>
+                  <p className="text-sm text-slate-600">Pay ₹199, or enter a valid coupon code for ₹100 off (₹99 total). Your certificate unlocks after payment and verification of all required tasks.</p>
                   <Link
                     href="/dashboard/payments?purpose=certificate"
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white hover:bg-indigo-700"
@@ -305,6 +324,14 @@ export default function CertificationsPage() {
                 >
                   {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                   <span>{downloading ? 'Generating PNG...' : 'Download Certificate'}</span>
+                </button>
+                <button
+                  disabled={!isVerified || downloadingPdf}
+                  onClick={handleDownloadPdf}
+                  className="w-full py-3 px-4 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 disabled:opacity-50 text-indigo-800 font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors"
+                >
+                  {downloadingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
+                  <span>{downloadingPdf ? 'Generating PDF...' : 'Download Certificate PDF'}</span>
                 </button>
 
               </div>

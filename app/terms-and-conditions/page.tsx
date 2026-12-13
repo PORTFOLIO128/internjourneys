@@ -3,18 +3,18 @@ import { InfoSection, PublicInfoLayout } from '@/components/common/PublicInfoLay
 
 export const metadata: Metadata = {
   title: 'Terms & Conditions',
-  description: 'Read the terms for using InternJourneys virtual internships and project-based learning services.',
+  description: 'Read InternJourneys terms, including the ₹199 certificate fee and coupon-code discount.',
   alternates: {
     canonical: '/terms-and-conditions',
   },
   openGraph: {
     title: 'Terms & Conditions',
-    description: 'Read the terms for using InternJourneys virtual internships and project-based learning services.',
+    description: 'Read InternJourneys terms, including the ₹199 certificate fee and coupon-code discount.',
     url: '/terms-and-conditions',
   },
   twitter: {
     title: 'Terms & Conditions',
-    description: 'Read the terms for using InternJourneys virtual internships and project-based learning services.',
+    description: 'Read InternJourneys terms, including certificate fees and coupon codes.',
   },
 };
 
@@ -23,7 +23,7 @@ export default function TermsAndConditionsPage() {
     <PublicInfoLayout
       title="Terms & Conditions"
       description="These terms explain how you may use the InternJourneys platform and how internship tasks, certificate eligibility and payments work."
-      updatedAt="2 June 2026"
+      updatedAt="13 December 2026"
     >
       <InfoSection title="1. Service provider and acceptance">
         <p>InternJourneys is the business name, operated by proprietor VADIVEL BHUVANESH in Pudukkottai district, Tamil Nadu, India. The business identifies as an Udyam-registered Micro enterprise. By creating an account or using the platform, you agree to these terms. If you do not agree, do not use account-only services.</p>
@@ -46,12 +46,12 @@ export default function TermsAndConditionsPage() {
       </InfoSection>
 
       <InfoSection title="5. Certificate eligibility and fee">
-        <p>The certificate processing fee is ₹199 INR, or ₹99 when a valid coupon is applied. The final fee is displayed before checkout. A certificate is eligible for issuance only after all required tasks for the relevant internship are complete and the payment has been successfully verified by the payment provider and InternJourneys.</p>
+        <p>The standard certificate processing fee is ₹199 INR. Applying an eligible coupon code at checkout gives ₹100 off, making the final fee ₹99 INR. The applicable coupon and final amount are shown before payment. A certificate is eligible for issuance only after all required tasks for the relevant internship are complete and the payment has been successfully verified by Razorpay and InternJourneys.</p>
         <p>After successful payment verification and confirmation of task eligibility, the certificate becomes available through the platform. Incomplete tasks, provider delays, discrepancies in payment records or technical issues can delay availability. A browser redirect alone is not payment confirmation.</p>
       </InfoSection>
 
       <InfoSection title="6. Payments">
-        <p>Payments are processed through Cashfree. The payment provider’s checkout and applicable payment terms also apply. InternJourneys stores payment references and status information needed to reconcile transactions and certificate eligibility; it does not ask you to send card PINs, passwords or one-time passcodes to support.</p>
+        <p>Payments are processed through Razorpay. The payment provider’s checkout and applicable payment terms also apply. InternJourneys stores payment references and status information needed to reconcile transactions and certificate eligibility; it does not ask you to send card PINs, passwords or one-time passcodes to support.</p>
         <p>If a payment appears pending or you see an unexpected charge, contact <a className="font-semibold text-indigo-600 hover:underline" href="mailto:internjourney26@gmail.com">internjourney26@gmail.com</a> with the transaction reference and account email.</p>
       </InfoSection>
 

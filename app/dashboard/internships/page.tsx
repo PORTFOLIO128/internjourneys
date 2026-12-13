@@ -123,7 +123,7 @@ export default function StudentInternshipsPage() {
               <p className="text-xs font-extrabold uppercase tracking-wide text-blue-700">Student workspace</p>
               <h1 className="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">My Internships</h1>
               <p className="mt-2 max-w-2xl text-sm text-slate-600">
-                Finish your current domain, pay its ₹199 certificate fee (or ₹99 with a valid coupon), and receive your certificate to unlock another domain. No application or admin approval is needed.
+                Finish your current domain, pay its ₹199 certificate fee, or enter a valid coupon code for ₹100 off (₹99 total), and receive your certificate to unlock another domain. No application or admin approval is needed.
               </p>
             </div>
           </div>

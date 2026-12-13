@@ -5,6 +5,7 @@ import {
   CreditCard,
   IndianRupee,
   Search,
+  CalendarDays,
   Check,
   RotateCcw,
   Clock3,
@@ -16,6 +17,16 @@ import { getAdminPayments, updatePaymentStatus } from '@/lib/supabase/queries';
 import { errorMessage } from '@/lib/errorMessage';
 
 type PaymentFilter = 'All' | AdminPayment['status'];
+const PAGE_SIZE = 50;
+
+function indiaDateKey(date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
 
 const statusStyles: Record<AdminPayment['status'], string> = {
   Completed: 'bg-emerald-100 text-emerald-700 border-emerald-200',
@@ -26,42 +37,77 @@ const statusStyles: Record<AdminPayment['status'], string> = {
 
 export default function AdminPaymentsPage() {
   const [payments, setPayments] = useState<AdminPayment[]>([]);
-  const [filter, setFilter] = useState<PaymentFilter>('All');
+  const [filter, setFilter] = useState<PaymentFilter>('Completed');
+  const [dateScope, setDateScope] = useState<'exact' | 'all'>('exact');
+  const [dateValue, setDateValue] = useState('');
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [summary, setSummary] = useState({
+    totalCount: 0,
+    completedCount: 0,
+    pendingCount: 0,
+    completedAmount: 0,
+    pendingAmount: 0,
+  });
+  const [refreshKey, setRefreshKey] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
 
-  const fetchPayments = async () => {
-    try {
-      const data = await getAdminPayments();
-      if (Array.isArray(data)) setPayments(data);
-    } catch (err: unknown) {
-      console.error('Could not fetch admin payments from Supabase:', err);
-      setError(errorMessage(err, 'Could not load payments.'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchPayments();
-  }, []);
+    if (dateScope === 'exact' && !dateValue) {
+      setDateValue(indiaDateKey());
+      return;
+    }
 
-  const filtered = payments.filter((p) => {
-    const matchesFilter = filter === 'All' || p.status === filter;
-    const matchesSearch =
-      p.studentName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.internId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.purpose.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesFilter && matchesSearch;
-  });
+    let active = true;
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      setPayments([]);
+      setError(null);
+      setHasMore(false);
+      setSummary({
+        totalCount: 0,
+        completedCount: 0,
+        pendingCount: 0,
+        completedAmount: 0,
+        pendingAmount: 0,
+      });
+      try {
+        const result = await getAdminPayments({
+          date: dateScope === 'all' ? null : dateValue,
+          status: filter === 'All' ? null : filter,
+          search: searchQuery.trim(),
+          limit: PAGE_SIZE,
+          offset: page * PAGE_SIZE,
+        });
+        if (active) {
+          setPayments(result.payments);
+          setHasMore(result.hasMore);
+          setSummary(result.summary);
+        }
+      } catch (err: unknown) {
+        if (!active) return;
+        console.error('Could not fetch admin payments from Supabase:', err);
+        setError(errorMessage(err, 'Could not load payments.'));
+      } finally {
+        if (active) setLoading(false);
+      }
+    }, searchQuery ? 250 : 0);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [dateScope, dateValue, filter, page, refreshKey, searchQuery]);
 
   const updateStatus = async (id: string, status: AdminPayment['status']) => {
     setSavingId(id);
     try {
       await updatePaymentStatus(id, status);
-      setPayments((prev) => prev.map((p) => (p.id === id ? { ...p, status } : p)));
+      setPage(0);
+      setRefreshKey((current) => current + 1);
     } catch (err: unknown) {
       console.error('API update payment notice:', err);
       alert(errorMessage(err, `Could not update payment status to ${status}.`));
@@ -70,14 +116,12 @@ export default function AdminPaymentsPage() {
     }
   };
 
-  const completedSum = payments
-    .filter((p) => p.status === 'Completed')
-    .reduce((sum, p) => sum + p.amount, 0);
-  const pendingSum = payments
-    .filter((p) => p.status === 'Pending')
-    .reduce((sum, p) => sum + p.amount, 0);
-  const totalTransactions = payments.length;
-  const pendingPayments = payments.filter((p) => p.status === 'Pending').length;
+  const completedSum = summary.completedAmount;
+  const pendingSum = summary.pendingAmount;
+  const totalTransactions = summary.totalCount;
+  const pendingPayments = summary.pendingCount;
+  const firstItemNumber = summary.totalCount === 0 ? 0 : page * PAGE_SIZE + 1;
+  const lastItemNumber = Math.min((page + 1) * PAGE_SIZE, summary.totalCount);
 
   const filters: PaymentFilter[] = ['All', 'Completed', 'Pending', 'Failed', 'Refunded'];
 
@@ -87,7 +131,7 @@ export default function AdminPaymentsPage() {
         icon={CreditCard}
         badge="Financial Management"
         title="Payments"
-        subtitle="View and manage all platform payments and transaction records."
+        subtitle={`Showing ${firstItemNumber}–${lastItemNumber} of ${summary.totalCount} matching payments.`}
         action={
           <div className="relative w-full md:w-72">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
@@ -95,7 +139,10 @@ export default function AdminPaymentsPage() {
               type="text"
               placeholder="Search by name, ID or purpose..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setPage(0);
+              }}
               className="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-slate-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 text-xs text-slate-900 outline-none transition-all"
             />
           </div>
@@ -114,38 +161,76 @@ export default function AdminPaymentsPage() {
             <IndianRupee className="w-5 h-5" />
           </div>
           <div className="mt-3 text-2xl font-extrabold tracking-tight text-emerald-600">₹{completedSum.toLocaleString('en-IN')}</div>
-          <div className="text-xs font-semibold text-slate-500 mt-1">Collected Revenue</div>
+          <div className="text-xs font-semibold text-slate-500 mt-1">Collected in matching records</div>
         </div>
         <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-card">
           <div className="p-2.5 rounded-2xl bg-amber-50 border border-amber-100 text-amber-600 inline-flex">
             <Clock3 className="w-5 h-5" />
           </div>
           <div className="mt-3 text-2xl font-extrabold tracking-tight text-amber-600">₹{pendingSum.toLocaleString('en-IN')}</div>
-          <div className="text-xs font-semibold text-slate-500 mt-1">Outstanding</div>
+          <div className="text-xs font-semibold text-slate-500 mt-1">Outstanding in matching records</div>
         </div>
         <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-card">
           <div className="p-2.5 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 inline-flex">
             <CreditCard className="w-5 h-5" />
           </div>
           <div className="mt-3 text-2xl font-extrabold tracking-tight text-indigo-600">{totalTransactions}</div>
-          <div className="text-xs font-semibold text-slate-500 mt-1">Total Transactions</div>
+          <div className="text-xs font-semibold text-slate-500 mt-1">Matching Transactions</div>
         </div>
         <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-card">
           <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100 text-slate-600 inline-flex">
             <IndianRupee className="w-5 h-5" />
           </div>
           <div className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900">{pendingPayments}</div>
-          <div className="text-xs font-semibold text-slate-500 mt-1">Pending Payments</div>
+          <div className="text-xs font-semibold text-slate-500 mt-1">Pending matching payments</div>
         </div>
       </div>
 
+      <section aria-label="Filter payments by date" className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-end">
+        <label className="text-xs font-bold text-slate-600">
+          Payment records
+          <select
+            value={dateScope}
+            onChange={(event) => {
+              setDateScope(event.target.value as 'exact' | 'all');
+              setPage(0);
+            }}
+            className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+          >
+            <option value="exact">Exact payment date</option>
+            <option value="all">All dates</option>
+          </select>
+        </label>
+        <label className="text-xs font-bold text-slate-600">
+          Payment date
+          <input
+            type="date"
+            value={dateValue}
+            onChange={(event) => {
+              setDateValue(event.target.value);
+              setPage(0);
+            }}
+            disabled={dateScope === 'all'}
+            className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 disabled:bg-slate-50"
+          />
+        </label>
+        <p className="flex items-center gap-2 text-xs font-medium text-slate-500 sm:col-span-2">
+          <CalendarDays className="h-4 w-4 shrink-0 text-indigo-600" />
+          {dateScope === 'all' ? 'Showing payments from all dates.' : `Showing payments created on ${dateValue || 'the selected date'}.`}
+        </p>
+      </section>
+
       {/* Filter tabs */}
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {filters.map((f) => (
           <button
             key={f}
-            onClick={() => setFilter(f)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors border ${
+            onClick={() => {
+              setFilter(f);
+              setPage(0);
+              if (f === 'All') setDateScope('all');
+            }}
+            className={`flex min-h-11 items-center justify-center rounded-xl border px-3 py-2 text-xs font-bold transition-colors sm:px-4 ${
               filter === f
                 ? 'bg-indigo-600 text-white border-indigo-600 shadow-md'
                 : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300'
@@ -158,7 +243,7 @@ export default function AdminPaymentsPage() {
 
       <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/90 shadow-card overflow-hidden">
         <div role="region" aria-label="Payment records table; scroll horizontally to view all columns" tabIndex={0} className="overflow-x-auto">
-          <table className="w-full text-left">
+          <table className="w-full min-w-[1000px] text-left">
             <thead>
               <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider font-bold text-slate-400">
                 <th className="pb-3 pr-4">Student</th>
@@ -171,7 +256,7 @@ export default function AdminPaymentsPage() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((p) => (
+              {payments.map((p) => (
                 <tr key={p.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50/60 transition-colors">
                   <td className="py-3.5 pr-4">
                     <div className="min-w-0">
@@ -234,7 +319,7 @@ export default function AdminPaymentsPage() {
                   </td>
                 </tr>
               ))}
-              {filtered.length === 0 && (
+              {payments.length === 0 && (
                 <tr>
                   <td colSpan={7} className="py-10 text-center text-xs font-medium text-slate-400">
                     {loading ? 'Loading payments…' : error ? 'Could not load payments.' : 'No payments match your filter.'}
@@ -243,6 +328,28 @@ export default function AdminPaymentsPage() {
               )}
             </tbody>
           </table>
+        </div>
+        <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs font-medium text-slate-500">Showing up to {PAGE_SIZE} payment records per page.</p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setPage((current) => Math.max(0, current - 1))}
+              disabled={page === 0 || loading}
+              className="min-h-10 rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-700 disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <span className="inline-flex min-h-10 items-center px-2 text-xs font-semibold text-slate-600">Page {page + 1}</span>
+            <button
+              type="button"
+              onClick={() => setPage((current) => current + 1)}
+              disabled={!hasMore || loading}
+              className="min-h-10 rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-700 disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
         </div>
       </div>
     </div>
