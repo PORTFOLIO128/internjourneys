@@ -8,6 +8,7 @@ interface CountUpNumberProps {
   duration?: number; // ms
   suffix?: string;
   className?: string;
+  useGrouping?: boolean;
 }
 
 export const CountUpNumber: React.FC<CountUpNumberProps> = ({
@@ -15,6 +16,7 @@ export const CountUpNumber: React.FC<CountUpNumberProps> = ({
   duration = 1800,
   suffix = '',
   className = '',
+  useGrouping = true,
 }) => {
   const [current, setCurrent] = useState(0);
   const [hasAnimated, setHasAnimated] = useState(false);
@@ -67,7 +69,7 @@ export const CountUpNumber: React.FC<CountUpNumberProps> = ({
   }, [target, duration, hasAnimated, shouldReduceMotion]);
 
   // Format in Indian numbering system: 1,59,544
-  const formatted = (shouldReduceMotion ? target : current).toLocaleString('en-IN');
+  const formatted = (shouldReduceMotion ? target : current).toLocaleString('en-IN', { useGrouping });
 
   return (
     <span ref={elementRef} className={className}>

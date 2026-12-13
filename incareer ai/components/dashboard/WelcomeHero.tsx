@@ -197,8 +197,8 @@ export const WelcomeHero: React.FC<WelcomeHeroProps> = ({ user, progressPercent 
         >
           <div className="relative aspect-square w-full overflow-hidden rounded-2xl shadow-2xl">
             <Image
-              src="/assets/Gemini_Generated_Image_h6okw0h6okw0h6ok.png"
-              alt="Welcome back. Download your offer letter for free, complete as many tasks as you can, and pay ₹199 to unlock your certificate."
+              src="/assets/Gemini_Generated_Image_zajx28zajx28zajx.png"
+              alt="Welcome back. Download your offer letter for free, complete as many tasks as you can, and pay ₹199 for your certificate or ₹99 with a coupon."
               fill
               priority
               sizes="(max-width: 600px) 88vw, 560px"
