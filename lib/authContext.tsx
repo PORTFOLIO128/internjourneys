@@ -227,6 +227,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (typeof window !== 'undefined') {
       sessionStorage.removeItem('careerai_cache_dashboard_user');
       sessionStorage.removeItem('careerai_cache_dashboard_tasks');
+      sessionStorage.removeItem('internjourneys_offer_preview_pending');
+      sessionStorage.removeItem('internjourneys_offer_preview_shown');
+      sessionStorage.removeItem('internjourneys_tour_dismissed_session');
     }
     setToken(null);
     setUser(null);

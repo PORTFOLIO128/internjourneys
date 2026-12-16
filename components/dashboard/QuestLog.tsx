@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ListTodo, CheckCircle2, Award, ArrowRight, Sparkles } from 'lucide-react';
 import { Task } from '@/lib/types';
@@ -12,13 +12,27 @@ interface QuestLogProps {
   tasks: Task[];
   onTaskSubmit?: (taskId: string, submissionUrl: string) => void;
   onTaskComplete?: (taskId: string) => Promise<void> | void;
+  openTaskId?: string | null;
+  onOpenTaskHandled?: () => void;
 }
 
-export const QuestLog: React.FC<QuestLogProps> = ({ tasks, onTaskSubmit, onTaskComplete }) => {
+export const QuestLog: React.FC<QuestLogProps> = ({
+  tasks,
+  onTaskSubmit,
+  onTaskComplete,
+  openTaskId,
+  onOpenTaskHandled,
+}) => {
   const [filter, setFilter] = useState<'all' | 'completed' | 'pending'>('all');
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const orderedTasks = sortTasksBySequence(tasks);
   const selectedTask = orderedTasks.find((task) => task.id === selectedTaskId) || null;
+
+  useEffect(() => {
+    if (!openTaskId) return;
+    setSelectedTaskId(openTaskId);
+    onOpenTaskHandled?.();
+  }, [openTaskId, onOpenTaskHandled]);
 
   const filteredTasks = orderedTasks.filter((task) => {
     if (filter === 'completed') return task.status === 'Completed';

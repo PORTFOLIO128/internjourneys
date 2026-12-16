@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { AlertCircle, CheckCircle2, Download, Linkedin, Loader2 } from 'lucide-react';
 import { Task } from '@/lib/types';
 import { Modal } from '@/components/common/Modal';
+import { useAuth } from '@/lib/authContext';
+import { createOfferLetterPdf, offerLetterFileName } from '@/utils/offerLetterGenerator';
 
 interface TaskDetailModalProps {
   task: Task;
@@ -28,9 +29,12 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   onTaskSubmit,
   onTaskComplete,
 }) => {
+  const { user } = useAuth();
   const [submissionUrl, setSubmissionUrl] = useState(task.submissionUrl || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
+  const [isDownloadingOffer, setIsDownloadingOffer] = useState(false);
+  const [offerDownloaded, setOfferDownloaded] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
   const isOfferLetterTask = task.taskSlug === 'download-and-share-offer-letter';
@@ -39,6 +43,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   useEffect(() => {
     setSubmissionUrl(task.submissionUrl || '');
     setSubmitted(false);
+    setOfferDownloaded(false);
     setError('');
   }, [task.id, task.submissionUrl]);
 
@@ -54,6 +59,29 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
       setError(getErrorMessage(submitError));
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleDownloadOfferLetter = async () => {
+    if (!user) {
+      setError('Could not load your profile details for the offer letter.');
+      return;
+    }
+    setError('');
+    setIsDownloadingOffer(true);
+    try {
+      const doc = await createOfferLetterPdf({
+        name: user.name,
+        domain: user.domain,
+        internId: user.internId,
+        joinedOn: user.joinedOn,
+      });
+      doc.save(offerLetterFileName(user.internId));
+      setOfferDownloaded(true);
+    } catch (downloadError) {
+      setError(getErrorMessage(downloadError));
+    } finally {
+      setIsDownloadingOffer(false);
     }
   };
 
@@ -96,17 +124,36 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
           </div>
         ) : isOfferLetterTask ? (
           <div className="space-y-4">
-            <p className="text-sm text-slate-600">
-              Download your offer letter, share it in a LinkedIn post, then mark this task complete.
-            </p>
+            <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 p-4 space-y-2 text-xs text-slate-700">
+              <p className="font-extrabold text-indigo-900 uppercase tracking-wide text-[11px]">
+                Quick 3-Step Guide to Complete Task 0
+              </p>
+              <ol className="list-decimal pl-4 space-y-1.5 font-medium">
+                <li>Click <strong>Download Offer Letter</strong> below to save your official PDF.</li>
+                <li>Click <strong>Open LinkedIn</strong> and share a post announcing your internship (attach your offer letter if you wish).</li>
+                <li>Return here and click <strong>Mark as completed</strong> to unlock the next tasks!</li>
+              </ol>
+            </div>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/dashboard"
-                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-800 hover:bg-blue-100"
+              <button
+                type="button"
+                onClick={() => void handleDownloadOfferLetter()}
+                disabled={isDownloadingOffer}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-800 hover:bg-blue-100 disabled:opacity-60"
               >
-                <Download className="h-4 w-4" />
-                Download offer letter
-              </Link>
+                {isDownloadingOffer ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : offerDownloaded ? (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                ) : (
+                  <Download className="h-4 w-4" />
+                )}
+                {isDownloadingOffer
+                  ? 'Downloading...'
+                  : offerDownloaded
+                    ? 'Offer Letter Downloaded'
+                    : 'Download Offer Letter'}
+              </button>
               <a
                 href="https://www.linkedin.com/"
                 target="_blank"

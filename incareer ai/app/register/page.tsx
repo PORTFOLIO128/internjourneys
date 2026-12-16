@@ -93,7 +93,12 @@ function RegisterForm() {
         graduation_year: formData.graduationYear,
         domain: formData.domain,
       });
-      router.push('/dashboard?welcome=1');
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.setItem('internjourneys_offer_preview_pending', 'signup');
+        window.sessionStorage.removeItem('internjourneys_offer_preview_shown');
+        window.sessionStorage.removeItem('internjourneys_tour_dismissed_session');
+      }
+      router.push('/dashboard?welcome=signup');
     } catch (err: unknown) {
       setError(errorMessage(err, 'Registration failed. Please try again.'));
       setIsLoading(false);

@@ -3,7 +3,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { DashboardNavbar } from '@/components/layout/DashboardNavbar';
-import { ArrowLeft, ArrowRight, CheckCircle2, CreditCard, IndianRupee, Loader2, ShieldCheck, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  CreditCard,
+  IndianRupee,
+  Loader2,
+  Lock,
+  ShieldCheck,
+  Tag,
+  X,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/authContext';
 import { supabase } from '@/lib/supabase/client';
@@ -334,7 +345,7 @@ export default function PaymentsPage() {
           email: user?.email || '',
           contact: '',
         },
-        theme: { color: '#4f46e5' },
+        theme: { color: '#0f172a' },
         modal: {
           ondismiss: () => {
             setCheckoutOpen(false);
@@ -361,8 +372,12 @@ export default function PaymentsPage() {
     }
   };
 
+  const finalPrice = appliedCoupon
+    ? CERTIFICATE_PRICE_RUPEES - CERTIFICATE_COUPON_DISCOUNT_RUPEES
+    : CERTIFICATE_PRICE_RUPEES;
+
   return (
-    <div className="min-h-screen bg-background text-slate-900 font-sans flex flex-col antialiased">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans flex flex-col antialiased">
       <DashboardNavbar />
 
       <AnimatePresence>
@@ -385,17 +400,17 @@ export default function PaymentsPage() {
                 animate={{ scale: 1, rotate: 0 }}
                 transition={prefersReducedMotion ? { duration: 0.01 } : { type: 'spring', stiffness: 420, damping: 14, delay: 0.08 }}
                 aria-hidden="true"
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600"
               >
-                <CheckCircle2 className="h-7 w-7" />
+                <CheckCircle2 className="h-6 w-6" />
               </motion.div>
               <div className="min-w-0 flex-1">
-                <p className="font-extrabold text-emerald-800">Congratulations!</p>
-                <p className="mt-1 text-sm font-bold text-slate-800">
-                  You unlocked ₹{CERTIFICATE_COUPON_DISCOUNT_RUPEES} OFF with {appliedCoupon.code}.
+                <p className="font-extrabold text-emerald-800">Coupon Applied</p>
+                <p className="mt-0.5 text-sm font-bold text-slate-800">
+                  ₹{CERTIFICATE_COUPON_DISCOUNT_RUPEES} OFF with {appliedCoupon.code}
                 </p>
-                <p className="mt-1 text-xs text-slate-600">
-                  Your certificate fee is now ₹{CERTIFICATE_PRICE_RUPEES - CERTIFICATE_COUPON_DISCOUNT_RUPEES}.
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Total payable is now ₹{CERTIFICATE_PRICE_RUPEES - CERTIFICATE_COUPON_DISCOUNT_RUPEES}.
                 </p>
               </div>
               <button
@@ -411,164 +426,245 @@ export default function PaymentsPage() {
         )}
       </AnimatePresence>
 
-      <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        <div className="max-w-3xl space-y-6">
-          <Link href="/dashboard/certifications" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-indigo-600">
-            <ArrowLeft className="h-4 w-4" />
-            <span>Back to certificate</span>
+      <main id="main-content" className="mx-auto w-full max-w-xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+        {/* Top Minimal Header */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/dashboard/certifications"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 transition-colors hover:text-slate-900"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to Certificate</span>
           </Link>
 
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
-            <div className="border-b border-slate-200 bg-slate-50 px-6 py-5 sm:px-8">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                  <CreditCard className="h-5 w-5" />
-                </div>
-                <div>
-                  <h1 className="text-xl font-extrabold text-slate-900">Certificate payment</h1>
-                  <p className="text-sm text-slate-500">Secure checkout powered by Razorpay</p>
-                </div>
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-bold text-slate-600 shadow-2xs">
+            <Lock className="h-3 w-3 text-emerald-600" />
+            <span>Secured by Razorpay</span>
+          </div>
+        </div>
+
+        {/* Single Centered Premium Checkout Card */}
+        <section className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-lg shadow-slate-200/60">
+          {/* Dark Executive Header */}
+          <div className="bg-slate-900 px-6 py-6 text-white sm:px-8">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Certificate Checkout
+                </p>
+                <h1 className="mt-1 text-lg font-extrabold tracking-tight sm:text-xl">
+                  {user?.domain ? `${user.domain} Certificate` : 'Completion Certificate Fee'}
+                </h1>
+              </div>
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-slate-200">
+                <CreditCard className="h-5 w-5" />
               </div>
             </div>
 
-            <div className="space-y-6 p-6 sm:p-8">
-              <div className="space-y-3 border-b border-slate-100 pb-5">
-                <div>
-                  <p className="text-sm font-bold text-slate-900">
-                    {user?.domain ? `${user.domain} certificate` : 'Internship completion certificate'}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500">Certificate fee for this domain</p>
-                </div>
-                <div className="grid gap-2 text-sm sm:max-w-sm">
-                  <div className="flex justify-between text-slate-600">
-                    <span>Original price</span><span>₹{CERTIFICATE_PRICE_RUPEES}</span>
-                  </div>
-                  <div className="flex justify-between text-slate-600">
-                    <span>Coupon discount</span>
-                    <span>{appliedCoupon ? `−₹${CERTIFICATE_COUPON_DISCOUNT_RUPEES}` : '₹0'}</span>
-                  </div>
-                  <div className="flex justify-between border-t border-slate-100 pt-2 font-extrabold text-slate-900">
-                    <span>Final price</span>
-                    <span>₹{appliedCoupon ? CERTIFICATE_PRICE_RUPEES - CERTIFICATE_COUPON_DISCOUNT_RUPEES : CERTIFICATE_PRICE_RUPEES}</span>
-                  </div>
-                </div>
+            <div className="mt-5 flex items-baseline gap-2.5 border-t border-white/10 pt-4">
+              <span className="text-4xl font-black tracking-tight">₹{finalPrice}</span>
+              {appliedCoupon && (
+                <span className="text-sm font-semibold text-slate-400 line-through">
+                  ₹{CERTIFICATE_PRICE_RUPEES}
+                </span>
+              )}
+              <span className="text-xs font-medium text-slate-400">INR · One-time fee</span>
+            </div>
+          </div>
+
+          <div className="space-y-6 p-6 sm:p-8">
+            {/* Price Breakdown */}
+            <div className="space-y-2.5 text-xs font-medium">
+              <div className="flex items-center justify-between text-slate-600">
+                <span>Certificate issuance fee</span>
+                <span className="font-semibold text-slate-900">₹{CERTIFICATE_PRICE_RUPEES}</span>
+              </div>
+              <div className="flex items-center justify-between text-slate-600">
+                <span>Coupon discount</span>
+                <span className={appliedCoupon ? 'font-bold text-emerald-600' : 'text-slate-400'}>
+                  {appliedCoupon ? `−₹${CERTIFICATE_COUPON_DISCOUNT_RUPEES}` : '₹0'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-sm font-extrabold text-slate-900">
+                <span>Total payable</span>
+                <span>₹{finalPrice}</span>
+              </div>
+            </div>
+
+            {/* Inline Promo / Coupon Code */}
+            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="certificate-coupon" className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                  <Tag className="h-3.5 w-3.5 text-slate-400" />
+                  <span>Promo / Coupon Code</span>
+                </label>
+                {appliedCoupon && (
+                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                    ₹{CERTIFICATE_COUPON_DISCOUNT_RUPEES} OFF Active
+                  </span>
+                )}
               </div>
 
-              <div className="space-y-2">
-                <label htmlFor="certificate-coupon" className="block text-sm font-bold text-slate-800">Coupon code</label>
-                <div className="flex gap-2">
-                  <input
-                    id="certificate-coupon"
-                    value={couponCode}
-                    onChange={(event) => {
-                      setCouponCode(event.target.value);
-                      setAppliedCoupon(null);
-                      setCouponError('');
-                      setCouponSuccessVisible(false);
-                    }}
-                    autoCapitalize="characters"
-                    autoComplete="off"
-                    maxLength={40}
-                    placeholder="Enter coupon code"
-                    disabled={processing || couponLoading || checkoutOpen || paymentCompleted}
-                    className="min-w-0 flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold uppercase text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-50"
-                  />
-                  <button
-                    type="button"
-                    onClick={applyCoupon}
-                    disabled={processing || couponLoading || checkoutOpen || paymentCompleted || !couponCode.trim()}
-                    className="rounded-xl border border-indigo-200 px-4 py-2.5 text-sm font-bold text-indigo-700 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {couponLoading ? 'Checking…' : appliedCoupon ? 'Applied' : 'Apply'}
-                  </button>
-                </div>
-                {appliedCoupon && <p role="status" className="text-xs font-semibold text-emerald-700">Coupon {appliedCoupon.code} applied.</p>}
-                {couponError && <p role="alert" className="text-xs font-semibold text-rose-700">{couponError}</p>}
-              </div>
-
-              <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
-                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" />
-                <p className="text-sm font-medium">Preview and download become available after server verification of payment and all required internship tasks.</p>
-              </div>
-              <p className="text-xs leading-5 text-slate-500">
-                By continuing, you acknowledge our <Link href="/terms-and-conditions" className="font-semibold text-indigo-600 hover:underline">Terms & Conditions</Link> and <Link href="/refund-policy" className="font-semibold text-indigo-600 hover:underline">Refund Policy</Link>. Read our <Link href="/privacy-policy" className="font-semibold text-indigo-600 hover:underline">Privacy Policy</Link>.
-              </p>
-              {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">{error}</p>}
-
-              {paymentCompleted ? (
-                <div role="status" className="flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-center font-bold text-emerald-800">
-                  <CheckCircle2 className="h-5 w-5 shrink-0" />
-                  <span>Payment successful</span>
-                </div>
-              ) : paymentStatusLoading ? (
-                <div role="status" className="flex items-center justify-center gap-2 py-3 text-sm font-semibold text-slate-500">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Checking payment status...</span>
-                </div>
-              ) : paymentStatusError ? (
-                <div className="space-y-3">
-                  <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">{paymentStatusError}</p>
-                  <p className="text-xs text-slate-500">
-                    Payment status is unknown. To avoid a duplicate charge, checkout is disabled until the status check succeeds.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={refreshPaymentStatus}
-                    disabled={paymentStatusLoading}
-                    className="w-full text-sm font-semibold text-indigo-700 hover:underline disabled:cursor-wait disabled:opacity-60"
-                  >
-                    Retry payment status check
-                  </button>
-                </div>
-              ) : providerPaymentPending ? (
-                <div className="space-y-3">
-                  <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-800">
-                    Razorpay is still processing a payment attempt. Do not pay again yet.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={checkPreviousPayment}
-                    disabled={paymentStatusLoading}
-                    className="w-full text-sm font-semibold text-indigo-700 hover:underline disabled:cursor-wait disabled:opacity-60"
-                  >
-                    Check payment status again
-                  </button>
-                </div>
-              ) : pendingVerification ? (
+              <div className="flex gap-2">
+                <input
+                  id="certificate-coupon"
+                  value={couponCode}
+                  onChange={(event) => {
+                    setCouponCode(event.target.value);
+                    setAppliedCoupon(null);
+                    setCouponError('');
+                    setCouponSuccessVisible(false);
+                  }}
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  maxLength={40}
+                  placeholder="Enter coupon code"
+                  disabled={processing || couponLoading || checkoutOpen || paymentCompleted}
+                  className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 disabled:opacity-60"
+                />
                 <button
                   type="button"
-                  onClick={() => confirmCapturedPayment(pendingVerification)}
-                  disabled={processing}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-60"
+                  onClick={applyCoupon}
+                  disabled={processing || couponLoading || checkoutOpen || paymentCompleted || !couponCode.trim()}
+                  className="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
                 >
-                  {processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                  <span>{processing ? 'Verifying payment...' : 'Retry payment verification — do not pay again'}</span>
+                  {couponLoading ? 'Checking…' : appliedCoupon ? 'Applied' : 'Apply'}
                 </button>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={startPayment}
-                    disabled={processing}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-60"
-                  >
-                    {processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <IndianRupee className="h-4 w-4" />}
-                    <span>{processing ? 'Processing...' : `Pay ₹${appliedCoupon ? CERTIFICATE_PRICE_RUPEES - CERTIFICATE_COUPON_DISCOUNT_RUPEES : CERTIFICATE_PRICE_RUPEES}${user?.name ? `, ${user.name.split(' ')[0]}` : ''}`}</span>
-                    {!processing && <ArrowRight className="h-4 w-4" />}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={checkPreviousPayment}
-                    disabled={processing}
-                    className="w-full text-sm font-semibold text-indigo-700 hover:underline disabled:cursor-wait disabled:opacity-60"
-                  >
-                    Already paid? Check your recent payment (do not pay again)
-                  </button>
-                </>
+              </div>
+              {appliedCoupon && (
+                <p role="status" className="text-xs font-semibold text-emerald-700">
+                  Coupon {appliedCoupon.code} applied — you saved ₹{CERTIFICATE_COUPON_DISCOUNT_RUPEES}.
+                </p>
+              )}
+              {couponError && (
+                <p role="alert" className="text-xs font-semibold text-rose-700">
+                  {couponError}
+                </p>
               )}
             </div>
-          </section>
-        </div>
+
+            {error && (
+              <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">
+                {error}
+              </p>
+            )}
+
+            {/* Payment CTA / Status */}
+            {paymentCompleted ? (
+              <div className="space-y-3">
+                <div
+                  role="status"
+                  className="flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm font-bold text-emerald-800"
+                >
+                  <CheckCircle2 className="h-5 w-5 shrink-0" />
+                  <span>Payment Successful</span>
+                </div>
+                <Link
+                  href="/dashboard/certifications"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-xs font-bold text-white transition hover:bg-slate-800"
+                >
+                  <span>Go to Certificate</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+            ) : paymentStatusLoading ? (
+              <div role="status" className="flex items-center justify-center gap-2 py-3 text-xs font-semibold text-slate-500">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Checking payment status...</span>
+              </div>
+            ) : paymentStatusError ? (
+              <div className="space-y-3">
+                <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">
+                  {paymentStatusError}
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Payment status is unknown. Checkout is paused to prevent duplicate charges until confirmed.
+                </p>
+                <button
+                  type="button"
+                  onClick={refreshPaymentStatus}
+                  disabled={paymentStatusLoading}
+                  className="w-full rounded-xl border border-slate-200 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                >
+                  Retry Status Check
+                </button>
+              </div>
+            ) : providerPaymentPending ? (
+              <div className="space-y-3">
+                <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-800">
+                  Razorpay is still processing a payment attempt. Do not pay again yet.
+                </p>
+                <button
+                  type="button"
+                  onClick={checkPreviousPayment}
+                  disabled={paymentStatusLoading}
+                  className="w-full rounded-xl border border-slate-200 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                >
+                  Check Payment Status Again
+                </button>
+              </div>
+            ) : pendingVerification ? (
+              <button
+                type="button"
+                onClick={() => confirmCapturedPayment(pendingVerification)}
+                disabled={processing}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3.5 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-60"
+              >
+                {processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+                <span>{processing ? 'Verifying payment...' : 'Retry Verification — Do Not Pay Again'}</span>
+              </button>
+            ) : (
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={startPayment}
+                  disabled={processing}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1D61FF] px-5 py-3.5 text-sm font-extrabold text-white shadow-md shadow-blue-500/20 transition hover:bg-[#1650D4] disabled:cursor-wait disabled:opacity-60"
+                >
+                  {processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <IndianRupee className="h-4 w-4" />}
+                  <span>
+                    {processing
+                      ? 'Processing...'
+                      : `Pay ₹${finalPrice}${user?.name ? ` · ${user.name.split(' ')[0]}` : ''}`}
+                  </span>
+                  {!processing && <ArrowRight className="h-4 w-4" />}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={checkPreviousPayment}
+                  disabled={processing}
+                  className="w-full py-1.5 text-center text-[11px] font-bold text-slate-500 transition hover:text-slate-900 disabled:opacity-60"
+                >
+                  Already paid? Check recent payment status
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-start gap-2.5 rounded-xl border border-slate-100 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-600">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              <span>
+                Preview and download unlock automatically once payment and all required tasks are verified.
+              </span>
+            </div>
+
+            <p className="text-center text-[11px] leading-relaxed text-slate-400">
+              By continuing, you agree to our{' '}
+              <Link href="/terms-and-conditions" className="font-semibold text-slate-600 hover:underline">
+                Terms
+              </Link>
+              ,{' '}
+              <Link href="/refund-policy" className="font-semibold text-slate-600 hover:underline">
+                Refund Policy
+              </Link>
+              , and{' '}
+              <Link href="/privacy-policy" className="font-semibold text-slate-600 hover:underline">
+                Privacy Policy
+              </Link>
+              .
+            </p>
+          </div>
+        </section>
       </main>
     </div>
   );

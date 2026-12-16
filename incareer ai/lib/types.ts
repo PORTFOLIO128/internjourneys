@@ -246,3 +246,44 @@ export interface AdminUser {
   role: string;
   password?: string;
 }
+
+export type FeedbackCategory =
+  | 'General'
+  | 'Tasks & Content'
+  | 'Dashboard & UI'
+  | 'Certificate & Payment'
+  | 'Bug Report'
+  | 'Feature Request';
+
+export type FeedbackStatus = 'NEW' | 'REVIEWED' | 'RESOLVED';
+
+export interface StudentFeedbackItem {
+  id: string;
+  student_id: string;
+  student_name: string;
+  student_email: string | null;
+  intern_id: string | null;
+  domain_name: string | null;
+  rating: number;
+  category: FeedbackCategory;
+  subject: string;
+  message: string;
+  status: FeedbackStatus;
+  admin_note: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+}
+
+export interface AdminFeedbackSummary {
+  totalCount: number;
+  newCount: number;
+  reviewedCount: number;
+  resolvedCount: number;
+  avgRating: number;
+}
+
+export interface AdminFeedbackPage {
+  items: StudentFeedbackItem[];
+  hasMore: boolean;
+  summary: AdminFeedbackSummary;
+}

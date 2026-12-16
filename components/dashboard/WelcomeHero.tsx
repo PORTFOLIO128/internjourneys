@@ -1,10 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { FileText, CreditCard, Calendar, Download, Loader2, X } from 'lucide-react';
+import { FileText, CreditCard, Calendar, Download, Loader2 } from 'lucide-react';
 import { UserProfile } from '@/lib/types';
 import { errorMessage } from '@/lib/errorMessage';
 import { createOfferLetterPdf, offerLetterFileName } from '@/utils/offerLetterGenerator';
@@ -16,27 +14,7 @@ interface WelcomeHeroProps {
 
 export const WelcomeHero: React.FC<WelcomeHeroProps> = ({ user, progressPercent = 0 }) => {
   const [downloading, setDownloading] = useState(false);
-  const [showWelcomeModal, setShowWelcomeModal] = useState(false);
   const clampedProgress = Math.max(0, Math.min(100, progressPercent));
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setShowWelcomeModal(true), 2000);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    if (!showWelcomeModal) return;
-
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setShowWelcomeModal(false);
-    };
-    document.addEventListener('keydown', closeOnEscape);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', closeOnEscape);
-      document.body.style.overflow = '';
-    };
-  }, [showWelcomeModal]);
 
   const handleDownloadInternJourneysOfferLetter = async () => {
     try {
@@ -45,6 +23,7 @@ export const WelcomeHero: React.FC<WelcomeHeroProps> = ({ user, progressPercent 
         name: user.name,
         domain: user.domain,
         internId: user.internId,
+        joinedOn: user.joinedOn,
       });
       doc.save(offerLetterFileName(user.internId));
     } catch (err: unknown) {
@@ -55,7 +34,6 @@ export const WelcomeHero: React.FC<WelcomeHeroProps> = ({ user, progressPercent 
   };
 
   return (
-    <>
     <div className="relative min-h-[430px] w-full overflow-hidden rounded-3xl border border-blue-500/30 bg-gradient-to-br from-blue-800 to-blue-950 p-5 text-white shadow-hero md:min-h-0 md:aspect-video md:border-indigo-900/50 md:bg-none md:p-6 lg:aspect-auto lg:p-10">
 
       {/* Dashboard hero background */}
@@ -182,59 +160,5 @@ export const WelcomeHero: React.FC<WelcomeHeroProps> = ({ user, progressPercent 
 
       </div>
     </div>
-    {showWelcomeModal && typeof document !== 'undefined' && createPortal(
-      <div
-        className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-2 backdrop-blur-sm sm:p-4"
-        onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setShowWelcomeModal(false);
-        }}
-      >
-        <section
-          role="dialog"
-          aria-modal="true"
-          aria-label="Welcome to InternJourneys"
-          className="relative w-[min(88vw,560px)] max-w-[min(560px,calc(100dvh-2rem))]"
-        >
-          <div className="relative aspect-square w-full overflow-hidden rounded-2xl shadow-2xl">
-            <Image
-              src="/assets/Gemini_Generated_Image_zajx28zajx28zajx.png"
-              alt="Welcome back. Download your offer letter for free, complete as many tasks as you can, and pay ₹199 for your certificate or ₹99 with a coupon."
-              fill
-              priority
-              sizes="(max-width: 600px) 88vw, 560px"
-              className="object-contain"
-            />
-            <button
-              type="button"
-              onClick={() => setShowWelcomeModal(false)}
-              aria-label="Close welcome popup"
-              className="absolute right-[2.5%] top-[2.5%] z-10 rounded-full border border-slate-200 bg-white/95 p-1.5 text-slate-800 shadow-md transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 sm:p-2"
-            >
-              <X className="h-4 w-4 sm:h-5 sm:w-5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleDownloadInternJourneysOfferLetter}
-              disabled={downloading}
-              aria-label={downloading ? 'Preparing your free offer letter download' : 'Download your offer letter for free'}
-              aria-busy={downloading}
-              className="absolute left-[4.2%] top-[47.5%] z-10 h-[12%] w-[91.5%] rounded-xl focus-visible:outline focus-visible:outline-4 focus-visible:outline-blue-500 disabled:cursor-wait"
-            >
-            </button>
-
-            <Link
-              href="/dashboard/payments"
-              onClick={() => setShowWelcomeModal(false)}
-              aria-label="Go to certificate payment"
-              className="absolute left-[4.2%] top-[75.2%] z-10 h-[12.2%] w-[91.5%] rounded-xl focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-400"
-            >
-            </Link>
-          </div>
-        </section>
-      </div>,
-      document.body
-    )}
-    </>
   );
 };

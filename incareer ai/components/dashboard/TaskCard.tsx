@@ -34,6 +34,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onOpenDetails }) => {
 
   return (
     <div
+      data-tour={isOfferLetterTask ? 'task-zero-card' : undefined}
       onClick={() => onOpenDetails && onOpenDetails(task)}
       className="relative flex cursor-pointer flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6"
     >

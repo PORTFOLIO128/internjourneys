@@ -40,7 +40,16 @@ export default function LoginPage() {
     setError('');
     try {
       const { redirect } = await login({ email, password });
-      router.push(redirect === '/dashboard' ? '/dashboard?welcome=1' : redirect);
+      if (redirect === '/dashboard') {
+        if (typeof window !== 'undefined') {
+          window.sessionStorage.setItem('internjourneys_offer_preview_pending', 'login');
+          window.sessionStorage.removeItem('internjourneys_offer_preview_shown');
+          window.sessionStorage.removeItem('internjourneys_tour_dismissed_session');
+        }
+        router.push('/dashboard?welcome=login');
+      } else {
+        router.push(redirect);
+      }
     } catch (err: unknown) {
       setError(errorMessage(err, 'Login failed. Please check your credentials.'));
       setIsLoading(false);

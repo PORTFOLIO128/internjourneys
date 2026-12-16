@@ -4,6 +4,24 @@ export interface OfferLetterRecipient {
   name: string;
   domain: string;
   internId: string;
+  joinedOn?: string;
+}
+
+export function formatOfferLetterDate(joinedOn?: string): string {
+  const raw = joinedOn?.trim();
+  if (raw) {
+    if (/^\d{4}-\d{2}-\d{2}/.test(raw)) {
+      return raw.slice(0, 10);
+    }
+    const parsed = new Date(raw);
+    if (!Number.isNaN(parsed.getTime())) {
+      const year = parsed.getFullYear();
+      const month = String(parsed.getMonth() + 1).padStart(2, '0');
+      const day = String(parsed.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+  }
+  return new Date().toISOString().slice(0, 10);
 }
 
 async function imageToDataUrl(path: string): Promise<string> {
@@ -86,9 +104,9 @@ export async function createOfferLetterPdf(user: OfferLetterRecipient) {
   const ink = '#14284A';
   const muted = '#6A7890';
   const footerHeight = 88;
-  const today = new Date().toISOString().slice(0, 10);
+  const offerDate = formatOfferLetterDate(user.joinedOn);
   const safeInternId = user.internId.replace(/[^A-Z0-9]/gi, '').slice(-6);
-  const letterId = `IJAS/INT/${today.replace(/-/g, '')}/${safeInternId}`;
+  const letterId = `IJAS/INT/${offerDate.replace(/-/g, '')}/${safeInternId}`;
   const [topMarginImage, bottomMarginImage, signatureImage, stampImage, msmeImage] = await Promise.all([
     imageToDataUrl('/assets/topmargin.png'),
     imageToDataUrl('/assets/bottom-margin.png'),
@@ -109,7 +127,7 @@ export async function createOfferLetterPdf(user: OfferLetterRecipient) {
   doc.text('GENERATION', 36, 190);
   doc.setTextColor(ink);
   doc.setFont('helvetica', 'bold');
-  doc.text(`Date: ${today}`, pageWidth - 164, 160);
+  doc.text(`Date: ${offerDate}`, pageWidth - 164, 160);
   doc.text(`Offer ID: ${letterId}`, pageWidth - 164, 177);
 
   doc.setFontSize(17);

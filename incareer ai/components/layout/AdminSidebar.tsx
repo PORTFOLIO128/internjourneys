@@ -14,6 +14,7 @@ import {
   X,
   LogOut,
   ShieldCheck,
+  MessageSquareHeart,
 } from 'lucide-react';
 import { Logo } from '@/components/common/Logo';
 import { useAuth } from '@/lib/authContext';
@@ -26,6 +27,7 @@ export const adminNavItems = [
   { label: 'Certificate Access', href: '/admin/certificate-access', icon: ShieldCheck },
   { label: 'Payments', href: '/admin/payments', icon: CreditCard },
   { label: 'Coupons', href: '/admin/coupons', icon: TicketPercent },
+  { label: 'Feedback', href: '/admin/feedback', icon: MessageSquareHeart },
 ];
 
 export const AdminSidebar: React.FC<{ children: React.ReactNode }> = ({ children }) => {

@@ -4,7 +4,22 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { DashboardNavbar } from '@/components/layout/DashboardNavbar';
 import { CertificateData } from '@/lib/types';
-import { Award, ShieldCheck, Download, FileDown, AlertTriangle, Lock, Loader2, ArrowRight, IndianRupee, CheckCircle2 } from 'lucide-react';
+import {
+  Award,
+  ShieldCheck,
+  Download,
+  FileDown,
+  AlertTriangle,
+  Lock,
+  Loader2,
+  ArrowRight,
+  IndianRupee,
+  CheckCircle2,
+  Copy,
+  Check,
+  ExternalLink,
+  Eye,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/authContext';
 import { supabase } from '@/lib/supabase/client';
@@ -41,6 +56,7 @@ export default function CertificationsPage() {
   const [generatingPreview, setGeneratingPreview] = useState(false);
   const [access, setAccess] = useState<StudentCertificateAccess | null>(null);
   const [historicalCertificate, setHistoricalCertificate] = useState(false);
+  const [copiedVerifyLink, setCopiedVerifyLink] = useState(false);
 
   const fetchCertData = useCallback(async () => {
     try {
@@ -90,7 +106,7 @@ export default function CertificationsPage() {
         status: data.status === 'ISSUED' ? 'Verified' : 'Pending Payment',
         endDate: data.end_date || undefined,
         verificationUrl: certificateVerificationUrl(data.certificate_id, window.location.origin),
-        pdfUrl: data.file_path || undefined
+        pdfUrl: data.file_path || undefined,
       });
       setPreviewUrl('');
       setLoadError('');
@@ -163,184 +179,337 @@ export default function CertificationsPage() {
     }
   };
 
+  const handleCopyVerifyLink = async () => {
+    if (!certificate?.verificationUrl) return;
+    try {
+      await navigator.clipboard.writeText(certificate.verificationUrl);
+      setCopiedVerifyLink(true);
+      window.setTimeout(() => setCopiedVerifyLink(false), 2500);
+    } catch {
+      // Clipboard may be unavailable in restricted contexts.
+    }
+  };
+
+  const requiredTasks = access?.required_task_count || 0;
+  const verifiedTasks = access?.verified_task_count || 0;
+  const taskProgressPercent = requiredTasks > 0
+    ? Math.min(100, Math.round((verifiedTasks / requiredTasks) * 100))
+    : 0;
+
   return (
-    <div className="min-h-screen bg-background text-slate-900 font-sans flex flex-col antialiased">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans flex flex-col antialiased">
       <DashboardNavbar />
 
-      <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/90 shadow-card">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100">
-              <Award className="w-3.5 h-3.5" />
-              <span>Verified Credentials</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Certifications & Credential Center
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 font-medium">
-              Preview and download your internship completion certificate.
-            </p>
-            {certificate && (
-              <p className="mt-2 text-sm font-extrabold text-indigo-700">
-                {certificate.program.replace(/\s+Internship$/, '')} certificate
-              </p>
-            )}
-            {historicalCertificate && certificate && (
+      <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8 space-y-8">
+        {/* Minimalist Header */}
+        <header className="flex flex-col gap-4 border-b border-slate-200/80 pb-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-2">
+            {historicalCertificate && (
               <Link
                 href="/dashboard/internships"
-                className="mt-2 inline-flex items-center gap-2 text-sm font-bold text-indigo-700 hover:text-indigo-900"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 transition-colors hover:text-slate-900"
               >
-                <ArrowRight className="h-4 w-4 rotate-180" />
-                Back to My Internships
+                <ArrowRight className="h-3.5 w-3.5 rotate-180" />
+                <span>Back to My Internships</span>
               </Link>
             )}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                <Award className="h-3 w-3 text-[#1D61FF]" />
+                <span>Verified Credential</span>
+              </span>
+              {certificate && isVerified && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>Issued</span>
+                </span>
+              )}
+            </div>
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+              {certificate
+                ? `${certificate.program.replace(/\s+Internship$/, '')} Certificate`
+                : 'Completion Certificate'}
+            </h1>
+            <p className="text-xs sm:text-sm font-medium text-slate-500">
+              Official verified certificate with QR authentication.
+            </p>
           </div>
-        </div>
+
+          {certificate && (
+            <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left sm:text-right">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Credential ID</p>
+              <p className="mt-0.5 font-mono text-xs font-extrabold text-slate-900">{certificate.certId}</p>
+            </div>
+          )}
+        </header>
 
         {/* Loading state */}
         {loading && (
-          <div className="bg-white p-12 rounded-3xl border border-slate-200/90 shadow-card flex flex-col items-center justify-center gap-3 text-center">
-            <Loader2 className="w-8 h-8 text-indigo-600 animate-spin mx-auto" />
-            <p className="text-xs font-semibold text-slate-600">Loading your credential...</p>
+          <div className="rounded-3xl border border-slate-200 bg-white p-14 text-center space-y-3">
+            <Loader2 className="mx-auto h-7 w-7 animate-spin text-slate-700" />
+            <p className="text-xs font-semibold text-slate-500">Loading your credential...</p>
           </div>
         )}
 
+        {/* Error state */}
         {!loading && loadError && !certificate && (
-          <div className="bg-white p-12 rounded-3xl border border-slate-200/90 shadow-card flex flex-col items-center justify-center gap-3 text-center">
-            <AlertTriangle className="w-8 h-8 text-rose-500 mx-auto" />
+          <div className="rounded-3xl border border-slate-200 bg-white p-12 text-center space-y-3">
+            <AlertTriangle className="mx-auto h-7 w-7 text-rose-500" />
             <p className="text-xs font-semibold text-slate-600">{loadError}</p>
             <button
-              onClick={() => { setLoading(true); setLoadError(''); fetchCertData(); }}
-              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition-colors"
+              onClick={() => { setLoading(true); setLoadError(''); void fetchCertData(); }}
+              className="rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800"
             >
               Try Again
             </button>
           </div>
         )}
 
+        {/* Minimalist Paper-Framed Locked State */}
         {!loading && !loadError && !certificate && access && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-8 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 shadow-card">
-              <div className="aspect-[1456/1024] w-full rounded-xl border border-slate-200 bg-slate-50 flex flex-col items-center justify-center gap-3 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-amber-50 text-amber-600 border border-amber-200">
-                  <Lock className="h-7 w-7" />
+          <div className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:items-start">
+            {/* Left: Clean Minimalist Certificate Paper Skeleton */}
+            <div className="rounded-3xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-6 lg:col-span-7">
+              <div className="relative flex aspect-[1456/1024] w-full flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300/90 bg-[#FAFBFC] px-6 text-center">
+                {/* Subtle inner certificate frame */}
+                <div className="pointer-events-none absolute inset-3 rounded-xl border border-slate-200/70" />
+
+                <div className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs">
+                  <Lock className="h-5 w-5" />
                 </div>
-                <h2 className="text-lg font-bold text-slate-900">Certificate Locked</h2>
-                <p className="max-w-md px-4 text-sm text-slate-600">
-                  {access.reason === 'tasks_incomplete'
-                    ? 'Payment received. Complete all required internship tasks to unlock your certificate.'
-                    : access.reason === 'enrollment_required'
-                      ? 'Enroll in an internship to become eligible for a completion certificate.'
-                      : access.reason === 'certificate_revoked'
-                        ? 'This certificate is no longer available. Contact support for assistance.'
-                        : 'Pay the certificate fee to unlock your certificate. Required internship tasks must also be completed.'}
+
+                <p className="relative z-10 mt-4 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
+                  InternJourneys Credential
                 </p>
-                {access.required_task_count > 0 && access.reason !== 'certificate_revoked' && (
-                  <p className="text-xs font-semibold text-slate-500">
-                    {access.verified_task_count} of {access.required_task_count} required tasks verified
-                  </p>
+                <h2 className="relative z-10 mt-1.5 text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
+                  Certificate Preview Locked
+                </h2>
+                <p className="relative z-10 mt-2 max-w-sm text-xs leading-relaxed text-slate-500">
+                  {access.reason === 'tasks_incomplete'
+                    ? 'Payment is verified. Complete the remaining tasks to unlock your certificate.'
+                    : access.reason === 'enrollment_required'
+                      ? 'Enroll in an internship domain to earn a verified completion certificate.'
+                      : access.reason === 'certificate_revoked'
+                        ? 'This certificate is unavailable. Contact support for assistance.'
+                        : 'Complete your required tasks and verify the certificate fee to unlock download.'}
+                </p>
+
+                {requiredTasks > 0 && access.reason !== 'certificate_revoked' && (
+                  <div className="relative z-10 mt-6 w-full max-w-[260px] space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+                      <span>Task progress</span>
+                      <span className="font-bold text-slate-900">{verifiedTasks} of {requiredTasks}</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                      <div
+                        className="h-full rounded-full bg-slate-900 transition-all duration-500"
+                        style={{ width: `${taskProgressPercent}%` }}
+                      />
+                    </div>
+                  </div>
                 )}
               </div>
             </div>
 
-            <aside className="lg:col-span-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-card space-y-5">
-              <h2 className="text-lg font-bold text-slate-900">Unlock Certificate</h2>
+            {/* Right: Minimalist Requirements & Unlock Card */}
+            <aside className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-7 lg:col-span-5 space-y-5">
+              <div className="border-b border-slate-100 pb-4">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Requirements</p>
+                <h2 className="mt-1 text-lg font-extrabold text-slate-900">Unlock Certificate</h2>
+              </div>
+
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/80 px-4 py-3 text-xs">
+                  <span className="font-semibold text-slate-700">1. Required tasks</span>
+                  {access.tasks_complete ? (
+                    <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Done
+                    </span>
+                  ) : (
+                    <span className="font-bold text-slate-900">{verifiedTasks}/{requiredTasks}</span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/80 px-4 py-3 text-xs">
+                  <span className="font-semibold text-slate-700">2. Certificate fee</span>
+                  {access.payment_completed ? (
+                    <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Paid
+                    </span>
+                  ) : (
+                    <span className="font-bold text-amber-700">₹199 (₹99 w/ coupon)</span>
+                  )}
+                </div>
+              </div>
+
               {access.reason === 'tasks_incomplete' ? (
-                <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
-                  <p className="text-sm font-semibold">Payment received. Finish your required tasks to unlock the certificate.</p>
+                <div className="space-y-3 pt-1">
+                  <p className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs font-medium text-emerald-900">
+                    Payment received. Complete your remaining tasks to unlock instant download.
+                  </p>
+                  <Link
+                    href="/dashboard"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-xs font-bold text-white transition hover:bg-slate-800"
+                  >
+                    <span>Go to Tasks</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
                 </div>
               ) : access.reason === 'enrollment_required' ? (
                 <Link
                   href="/internships"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white hover:bg-indigo-700"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-xs font-bold text-white transition hover:bg-slate-800"
                 >
                   <span>Explore Internships</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               ) : access.reason === 'certificate_revoked' ? (
-                <Link href="/help" className="text-sm font-bold text-indigo-600 hover:text-indigo-700">Contact support</Link>
+                <Link href="/help" className="inline-flex text-xs font-bold text-[#1D61FF] hover:underline">
+                  Contact Support →
+                </Link>
               ) : (
-                <>
-                  <p className="text-sm text-slate-600">Pay ₹199, or enter a valid coupon code for ₹100 off (₹99 total). Your certificate unlocks after payment and verification of all required tasks.</p>
-                  <Link
-                    href="/dashboard/payments?purpose=certificate"
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white hover:bg-indigo-700"
-                  >
-                    <IndianRupee className="h-4 w-4" />
-                    <span>Pay Now · ₹199</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </>
+                <Link
+                  href="/dashboard/payments?purpose=certificate"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1D61FF] px-4 py-3.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#1650D4]"
+                >
+                  <IndianRupee className="h-4 w-4" />
+                  <span>Proceed to Payment · ₹199</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
               )}
             </aside>
           </div>
         )}
 
+        {/* Verified Certificate View */}
         {!loading && certificate && (
-          <>
+          <div className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:items-start">
+            {/* Left: Minimalist Gallery Frame */}
+            <div className="rounded-3xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-6 lg:col-span-8 space-y-4">
+              <div className="relative aspect-[1456/1024] w-full overflow-hidden rounded-2xl border border-slate-200 bg-[#FAFBFC]">
+                {previewUrl ? (
+                  <Image
+                    src={previewUrl}
+                    alt="Generated internship certificate"
+                    width={1456}
+                    height={1024}
+                    unoptimized
+                    className="h-full w-full object-contain"
+                  />
+                ) : (
+                  <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-2xs">
+                      <Award className="h-5 w-5" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm font-extrabold text-slate-900">Your Certificate Is Issued</p>
+                      <p className="text-xs text-slate-500">
+                        Generate a live preview to inspect your name, dates, and QR verification seal.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!isVerified || generatingPreview}
+                      onClick={handlePreview}
+                      className="mt-1 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-50"
+                    >
+                      {generatingPreview ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
+                      <span>{generatingPreview ? 'Rendering Preview...' : 'Preview Certificate'}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
 
-          {/* Certificate Card Preview */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            
-            <div className="lg:col-span-8 bg-white p-4 sm:p-6 rounded-3xl border-2 border-indigo-100 shadow-2xl">
-              <div className="aspect-[1456/1024] w-full overflow-hidden rounded-xl bg-slate-100">
-                {previewUrl ? <Image src={previewUrl} alt="Generated internship certificate" width={1456} height={1024} unoptimized className="h-full w-full object-contain" /> : <div className="flex h-full items-center justify-center text-center text-sm font-semibold text-slate-500">Select Preview Certificate to generate your certificate.</div>}
+              <div className="grid grid-cols-2 gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-4 text-xs sm:grid-cols-3">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Recipient</p>
+                  <p className="mt-0.5 font-bold text-slate-900 truncate">{certificate.studentName}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Issued On</p>
+                  <p className="mt-0.5 font-bold text-slate-900">{certificate.issueDate}</p>
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Program</p>
+                  <p className="mt-0.5 font-bold text-slate-900 truncate">{certificate.program}</p>
+                </div>
               </div>
             </div>
 
-            {/* Certificate Actions Sidebar */}
-            <div className="lg:col-span-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-card space-y-6">
-              <h3 className="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">
-                Certificate Actions
-              </h3>
-
-              {/* Verification Link */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider">
-                  Verification Link
-                </label>
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs font-mono text-indigo-600 break-all">
-                  {certificate.verificationUrl}
-                </div>
+            {/* Right: Minimalist Actions Card */}
+            <aside className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-7 lg:col-span-4 space-y-5">
+              <div className="border-b border-slate-100 pb-4">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Export &amp; Share</p>
+                <h2 className="mt-1 text-lg font-extrabold text-slate-900">Credential Actions</h2>
               </div>
 
-              {/* Buttons */}
-              <div className="space-y-3 pt-2">
-                <button
-                  disabled={!isVerified || generatingPreview}
-                  onClick={handlePreview}
-                  className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors"
-                >
-                  {generatingPreview ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
-                  <span>{generatingPreview ? 'Generating Preview...' : 'Preview Certificate'}</span>
-                </button>
-                <button
-                  disabled={!isVerified || downloading}
-                  onClick={handleDownload}
-                  className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors"
-                >
-                  {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                  <span>{downloading ? 'Generating PNG...' : 'Download Certificate'}</span>
-                </button>
+              <div className="space-y-2.5">
                 <button
                   disabled={!isVerified || downloadingPdf}
                   onClick={handleDownloadPdf}
-                  className="w-full py-3 px-4 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 disabled:opacity-50 text-indigo-800 font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1D61FF] px-4 py-3.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#1650D4] disabled:opacity-50"
                 >
-                  {downloadingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
-                  <span>{downloadingPdf ? 'Generating PDF...' : 'Download Certificate PDF'}</span>
+                  {downloadingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
+                  <span>{downloadingPdf ? 'Preparing PDF...' : 'Download PDF Certificate'}</span>
                 </button>
 
+                <button
+                  disabled={!isVerified || downloading}
+                  onClick={handleDownload}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-50"
+                >
+                  {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                  <span>{downloading ? 'Preparing PNG...' : 'Download PNG'}</span>
+                </button>
+
+                <button
+                  disabled={!isVerified || generatingPreview}
+                  onClick={handlePreview}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                >
+                  {generatingPreview ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4 text-emerald-600" />}
+                  <span>{generatingPreview ? 'Generating Preview...' : previewUrl ? 'Refresh Preview' : 'Preview Certificate'}</span>
+                </button>
               </div>
-            </div>
 
+              <div className="space-y-2 border-t border-slate-100 pt-5">
+                <div className="flex items-center justify-between">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Public Verification Link
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleCopyVerifyLink}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1D61FF] hover:underline"
+                  >
+                    {copiedVerifyLink ? (
+                      <>
+                        <Check className="h-3 w-3 text-emerald-600" />
+                        <span className="text-emerald-600">Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] text-slate-700 break-all">
+                  {certificate.verificationUrl}
+                </div>
+                <a
+                  href={certificate.verificationUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900"
+                >
+                  <span>Open verification page</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </aside>
           </div>
-          </>
         )}
-
       </main>
     </div>
   );

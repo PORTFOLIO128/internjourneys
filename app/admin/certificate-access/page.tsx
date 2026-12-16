@@ -191,6 +191,7 @@ export default function AdminCertificateAccessPage() {
     name: record.profile?.name || record.access.student_name,
     domain: record.access.domain_name === 'Not enrolled' ? 'Internship' : record.access.domain_name,
     internId: record.profile?.internId || `CAI-${record.access.student_id.slice(0, 8).toUpperCase()}`,
+    joinedOn: record.profile?.joinedOn,
   });
 
   const downloadOfferLetter = async (record: StudentRecord) => {

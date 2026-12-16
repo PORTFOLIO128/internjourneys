@@ -13,6 +13,10 @@ import type {
   StudentCertificateAccess,
   AdminCertificateAccessPage,
   AdminIssuedCertificate,
+  FeedbackCategory,
+  FeedbackStatus,
+  StudentFeedbackItem,
+  AdminFeedbackPage,
 } from '@/lib/types';
 
 export async function getActiveDomains() {
@@ -594,4 +598,79 @@ export async function getIssuedCertificatesAdmin(): Promise<AdminIssuedCertifica
     student_name: certificate.student_name || profilesResponse.data?.find((profile) => profile.id === certificate.student_id)?.full_name || '',
     domain_name: certificate.domain_name || domainsResponse.data?.find((domain) => domain.id === certificate.domain_id)?.name || '',
   }));
+}
+
+export async function submitStudentFeedback(input: {
+  rating: number;
+  category: FeedbackCategory;
+  subject: string;
+  message: string;
+  domainName?: string;
+  internId?: string;
+}): Promise<StudentFeedbackItem> {
+  const { data, error } = await supabase.rpc('submit_student_feedback', {
+    p_rating: input.rating,
+    p_category: input.category,
+    p_subject: input.subject,
+    p_message: input.message,
+    p_domain_name: input.domainName || null,
+    p_intern_id: input.internId || null,
+  });
+  if (error) throw error;
+  return unwrap<StudentFeedbackItem>(data, 'submit_student_feedback');
+}
+
+export async function getMyStudentFeedback(): Promise<StudentFeedbackItem[]> {
+  const { data, error } = await supabase
+    .from('student_feedback')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  return (data || []) as StudentFeedbackItem[];
+}
+
+export async function getAdminFeedbackPage(filters: {
+  status: 'ALL' | FeedbackStatus;
+  search: string;
+  limit: number;
+  offset: number;
+}): Promise<AdminFeedbackPage> {
+  const { data, error } = await supabase.rpc('admin_feedback_page', {
+    p_status: filters.status,
+    p_search: filters.search || null,
+    p_limit: filters.limit,
+    p_offset: filters.offset,
+  });
+  if (error) throw error;
+  const page = unwrapRpcPage<StudentFeedbackItem>(data, 'admin_feedback_page');
+  const rawSummary = (page.summary && typeof page.summary === 'object' && !Array.isArray(page.summary)
+    ? page.summary
+    : {}) as Record<string, unknown>;
+
+  return {
+    items: page.items,
+    hasMore: page.hasMore,
+    summary: {
+      totalCount: Number(rawSummary.total_count) || 0,
+      newCount: Number(rawSummary.new_count) || 0,
+      reviewedCount: Number(rawSummary.reviewed_count) || 0,
+      resolvedCount: Number(rawSummary.resolved_count) || 0,
+      avgRating: Number(rawSummary.avg_rating) || 0,
+    },
+  };
+}
+
+export async function updateAdminFeedbackStatus(
+  feedbackId: string,
+  status: FeedbackStatus,
+  adminNote?: string
+): Promise<StudentFeedbackItem> {
+  const { data, error } = await supabase.rpc('admin_update_feedback_status', {
+    p_feedback_id: feedbackId,
+    p_status: status,
+    p_admin_note: adminNote || null,
+  });
+  if (error) throw error;
+  return unwrap<StudentFeedbackItem>(data, 'admin_update_feedback_status');
 }

@@ -44,7 +44,7 @@ export default function LandingPageClient({
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [batchStartDate, setBatchStartDate] = useState(initialBatchStartDate);
-  const [activePopup, setActivePopup] = useState<'register' | 'linkedin' | null>(null);
+  const [showRegisterPopup, setShowRegisterPopup] = useState(false);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const [isVideoMuted, setIsVideoMuted] = useState(true);
   const [isVideoFullscreen, setIsVideoFullscreen] = useState(false);
@@ -53,7 +53,7 @@ export default function LandingPageClient({
   const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
-    const popupTimer = window.setTimeout(() => setActivePopup('register'), 2000);
+    const popupTimer = window.setTimeout(() => setShowRegisterPopup(true), 2000);
     return () => window.clearTimeout(popupTimer);
   }, []);
 
@@ -109,27 +109,25 @@ export default function LandingPageClient({
   };
 
   useEffect(() => {
-    if (activePopup === null && !mobileMenuOpen && !isVideoFullscreen) return;
+    if (!showRegisterPopup && !mobileMenuOpen && !isVideoFullscreen) return;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = previousOverflow;
     };
-  }, [activePopup, mobileMenuOpen, isVideoFullscreen]);
+  }, [showRegisterPopup, mobileMenuOpen, isVideoFullscreen]);
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       if (mobileMenuOpen) setMobileMenuOpen(false);
-      if (activePopup !== null) {
-        setActivePopup(activePopup === 'register' ? 'linkedin' : null);
-      }
+      if (showRegisterPopup) setShowRegisterPopup(false);
       if (isVideoFullscreen) setIsVideoFullscreen(false);
     };
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [mobileMenuOpen, activePopup, isVideoFullscreen]);
+  }, [mobileMenuOpen, showRegisterPopup, isVideoFullscreen]);
 
   const landingFaqs = [
     {
@@ -465,6 +463,26 @@ export default function LandingPageClient({
                       <path d="M12 1v17m-4-4 4 4 4-4" fill="none" stroke="#70C7A0" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
                     </svg>
                   </motion.div>
+
+                  <motion.div
+                    animate={shouldReduceMotion ? undefined : { y: [0, -4, 0] }}
+                    transition={{ duration: 4.6, repeat: Infinity, ease: 'easeInOut', delay: 1.2 }}
+                    className="pointer-events-none flex flex-col items-center"
+                  >
+                    <div className="flex h-[4.5rem] w-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl border border-amber-100 bg-white/95 p-1.5 text-center text-slate-900 shadow-lg shadow-amber-900/10 sm:h-24 sm:w-24 sm:gap-1 sm:p-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/assets/ownmsme.webp"
+                        alt="MSME Registered"
+                        className="h-6 w-auto object-contain sm:h-8"
+                      />
+                      <span className="text-[9px] font-black leading-none text-slate-900 sm:text-[10px]">MSME</span>
+                      <span className="text-[8px] font-bold leading-tight text-slate-600 sm:text-[9px]">Registered Enterprise</span>
+                    </div>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 sm:h-6 sm:w-6">
+                      <path d="M12 1v17m-4-4 4 4 4-4" fill="none" stroke="#EAB308" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
+                    </svg>
+                  </motion.div>
                 </div>
 
                 {/* Provided internship video */}
@@ -634,15 +652,14 @@ export default function LandingPageClient({
       {/* 10. LIVE REGISTRATION TOAST POPUP (Bottom-Left Floating Message) */}
       <LiveRegistrationToast />
 
-      <AnimatePresence mode="wait">
-        {activePopup !== null && (
+      <AnimatePresence>
+        {showRegisterPopup && (
           <motion.div
-            key={activePopup}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: shouldReduceMotion ? 0 : 0.25 }}
-            onClick={() => setActivePopup(activePopup === 'register' ? 'linkedin' : null)}
+            onClick={() => setShowRegisterPopup(false)}
             className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/65 p-4 backdrop-blur-md sm:p-6"
             role="presentation"
           >
@@ -654,58 +671,35 @@ export default function LandingPageClient({
               onClick={(event) => event.stopPropagation()}
               role="dialog"
               aria-modal="true"
-              aria-label={activePopup === 'register' ? 'Register for an internship' : 'Get your certificate coupon code on LinkedIn'}
+              aria-label="Register for an internship"
               className="relative my-auto w-full max-w-[540px] overflow-hidden rounded-2xl bg-white p-3 shadow-2xl ring-1 ring-white/30"
             >
               <button
                 type="button"
-                onClick={() => setActivePopup(activePopup === 'register' ? 'linkedin' : null)}
-                aria-label={activePopup === 'register' ? 'Close registration popup' : 'Close LinkedIn coupon popup'}
+                onClick={() => setShowRegisterPopup(false)}
+                aria-label="Close registration popup"
                 className="absolute right-3 top-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-slate-800 shadow-lg transition hover:rotate-90 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
               >
                 <X className="h-5 w-5" />
               </button>
-              {activePopup === 'register' ? (
-                <Link href="/register" aria-label="Register for an InternJourneys internship">
-                  <Image
-                    src="/assets/InternJourneys%20Internship%20Offer%20Banner.png"
-                    alt="Get your free InternJourneys internship offer letter. Start your internship today."
-                    width={1365}
-                    height={768}
-                    priority={false}
-                    className="block max-h-[50vh] w-full rounded-xl object-contain"
-                  />
-                </Link>
-              ) : (
+              <Link href="/register" aria-label="Register for an InternJourneys internship">
                 <Image
-                  src="/assets/Gemini_Generated_Image_z0nat2z0nat2z0na.png"
-                  alt="Limited-time certificate offer. Follow InternJourneys on LinkedIn for a coupon code."
+                  src="/assets/InternJourneys%20Internship%20Offer%20Banner.png"
+                  alt="Get your free InternJourneys internship offer letter. Start your internship today."
                   width={1365}
                   height={768}
                   priority={false}
                   className="block max-h-[50vh] w-full rounded-xl object-contain"
                 />
-              )}
+              </Link>
               <div className="flex justify-center pt-3">
-                {activePopup === 'register' ? (
-                  <Link
-                    href="/register"
-                    className="group inline-flex items-center justify-center gap-2 rounded-lg bg-[#092957] px-6 py-2.5 text-xs font-extrabold text-white shadow-md shadow-blue-950/25 transition hover:-translate-y-0.5 hover:bg-[#0D3B76] hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
-                  >
-                    Register Now - It&apos;s Free
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-                  </Link>
-                ) : (
-                  <a
-                    href="https://www.linkedin.com/company/internjourneys/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group inline-flex items-center justify-center gap-2 rounded-lg bg-[#092957] px-6 py-2.5 text-xs font-extrabold text-white shadow-md shadow-blue-950/25 transition hover:-translate-y-0.5 hover:bg-[#0D3B76] hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
-                  >
-                    Follow on LinkedIn
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-                  </a>
-                )}
+                <Link
+                  href="/register"
+                  className="group inline-flex items-center justify-center gap-2 rounded-lg bg-[#092957] px-6 py-2.5 text-xs font-extrabold text-white shadow-md shadow-blue-950/25 transition hover:-translate-y-0.5 hover:bg-[#0D3B76] hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                >
+                  Register Now - It&apos;s Free
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                </Link>
               </div>
             </motion.div>
           </motion.div>
