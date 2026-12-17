@@ -40,7 +40,7 @@ export default function StudentInternshipsPage() {
   const [loading, setLoading] = useState(true);
   const [submittingDomainId, setSubmittingDomainId] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const [pricing, setPricing] = useState<CertificatePricingConfig>(DEFAULT_CERTIFICATE_PRICING);
+  const [pricing, setPricing] = useState<CertificatePricingConfig | null>(null);
 
   const loadPage = useCallback(async () => {
     setLoading(true);
@@ -49,11 +49,16 @@ export default function StudentInternshipsPage() {
         getStudentInternships(),
         getActiveDomains(),
         issueCertificateForCurrentStudent(),
-        fetch('/api/payments/pricing', { cache: 'no-store' }).catch(() => null),
+        fetch(`/api/payments/pricing?t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: { Pragma: 'no-cache' },
+        }).catch(() => null),
       ]);
       if (pricingRes && pricingRes.ok) {
         const livePricing = await pricingRes.json() as CertificatePricingConfig;
         if (typeof livePricing.basePriceRupees === 'number') setPricing(livePricing);
+      } else {
+        setPricing((prev) => prev ?? DEFAULT_CERTIFICATE_PRICING);
       }
       setInternships(studentInternships);
       setDomains(activeDomains);
@@ -109,7 +114,7 @@ export default function StudentInternshipsPage() {
       complete: certificateAccess?.tasks_complete === true && requiredTaskCount > 0,
     },
     {
-      title: `Pay ₹${pricing.basePriceRupees} for this domain`,
+      title: pricing ? `Pay ₹${pricing.basePriceRupees} for this domain` : 'Pay certificate fee for this domain',
       detail: 'The certificate fee is charged separately for each domain',
       complete: certificateAccess?.payment_completed === true,
     },
@@ -133,9 +138,11 @@ export default function StudentInternshipsPage() {
               <p className="text-xs font-extrabold uppercase tracking-wide text-blue-700">Student workspace</p>
               <h1 className="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">My Internships</h1>
               <p className="mt-2 max-w-2xl text-sm text-slate-600">
-                {pricing.couponsEnabled
-                  ? `Finish your current domain, pay its ₹${pricing.basePriceRupees} certificate fee, or enter a valid coupon code for ₹${pricing.couponDiscountRupees} off (₹${pricing.discountedPriceRupees} total), and receive your certificate to unlock another domain. No application or admin approval is needed.`
-                  : `Finish your current domain, pay its ₹${pricing.basePriceRupees} certificate fee, and receive your certificate to unlock another domain. No application or admin approval is needed.`}
+                {!pricing
+                  ? 'Finish your current domain, complete the certificate fee payment, and receive your certificate to unlock another domain. No application or admin approval is needed.'
+                  : pricing.couponsEnabled
+                    ? `Finish your current domain, pay its ₹${pricing.basePriceRupees} certificate fee, or enter a valid coupon code for ₹${pricing.couponDiscountRupees} off (₹${pricing.discountedPriceRupees} total), and receive your certificate to unlock another domain. No application or admin approval is needed.`
+                    : `Finish your current domain, pay its ₹${pricing.basePriceRupees} certificate fee, and receive your certificate to unlock another domain. No application or admin approval is needed.`}
               </p>
             </div>
           </div>

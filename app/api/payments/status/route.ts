@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
+import { unstable_noStore as noStore } from 'next/cache';
 import { getCertificatePricingConfig } from '@/lib/payments/serverPricing';
 import { createServerSupabaseClient, createServiceRoleSupabaseClient } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
 
 function getAccessToken(request: Request) {
   const authorization = request.headers.get('authorization');
@@ -10,6 +13,7 @@ function getAccessToken(request: Request) {
 }
 
 export async function GET(request: Request) {
+  noStore();
   const accessToken = getAccessToken(request);
   if (!accessToken) {
     return NextResponse.json({ error: 'Please sign in to check payment status.' }, { status: 401 });

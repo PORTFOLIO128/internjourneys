@@ -133,11 +133,35 @@ export default function PaymentsPage() {
   const [paymentStatusError, setPaymentStatusError] = useState('');
   const [paymentCompleted, setPaymentCompleted] = useState(false);
   const [providerPaymentPending, setProviderPaymentPending] = useState(false);
-  const [pricing, setPricing] = useState<CertificatePricingConfig>(DEFAULT_CERTIFICATE_PRICING);
+  const [pricing, setPricing] = useState<CertificatePricingConfig | null>(null);
   const [pendingVerification, setPendingVerification] = useState<{
     response: RazorpaySuccessResponse;
     accessToken: string;
   } | null>(null);
+
+  const refreshPricing = useCallback(async (): Promise<CertificatePricingConfig | null> => {
+    try {
+      const pricingResponse = await fetch(`/api/payments/pricing?t=${Date.now()}`, {
+        cache: 'no-store',
+        headers: { Pragma: 'no-cache' },
+      });
+      if (!pricingResponse.ok) return null;
+      const livePricing = await pricingResponse.json() as CertificatePricingConfig;
+      if (typeof livePricing.basePriceRupees === 'number') {
+        setPricing(livePricing);
+        if (!livePricing.couponsEnabled) {
+          setAppliedCoupon(null);
+          setCouponCode('');
+          setCouponError('');
+          setCouponSuccessVisible(false);
+        }
+        return livePricing;
+      }
+    } catch {
+      // Ignore background pricing fetch error; status call or fallback below handles it.
+    }
+    return null;
+  }, []);
 
   const refreshPaymentStatus = useCallback(async () => {
     setPaymentStatusLoading(true);
@@ -146,22 +170,15 @@ export default function PaymentsPage() {
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
       if (!session) {
-        try {
-          const pricingResponse = await fetch('/api/payments/pricing', { cache: 'no-store' });
-          if (pricingResponse.ok) {
-            const livePricing = await pricingResponse.json() as CertificatePricingConfig;
-            setPricing(livePricing);
-          }
-        } catch {
-          // Keep default pricing fallback when unauthenticated pricing lookup fails.
-        }
+        const fetched = await refreshPricing();
+        if (!fetched) setPricing((prev) => prev ?? DEFAULT_CERTIFICATE_PRICING);
         setPaymentCompleted(false);
         setPaymentStatusLoading(false);
         return;
       }
 
-      const statusResponse = await fetch('/api/payments/status', {
-        headers: { Authorization: `Bearer ${session.access_token}` },
+      const statusResponse = await fetch(`/api/payments/status?t=${Date.now()}`, {
+        headers: { Authorization: `Bearer ${session.access_token}`, Pragma: 'no-cache' },
         cache: 'no-store',
       });
       const status = await statusResponse.json() as {
@@ -222,7 +239,11 @@ export default function PaymentsPage() {
     } finally {
       setPaymentStatusLoading(false);
     }
-  }, []);
+  }, [refreshPricing]);
+
+  useEffect(() => {
+    void refreshPricing();
+  }, [refreshPricing]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -296,7 +317,7 @@ export default function PaymentsPage() {
   };
 
   const applyCoupon = async () => {
-    if (!pricing.couponsEnabled) return;
+    if (!pricing?.couponsEnabled) return;
     setCouponLoading(true);
     setCouponError('');
     setAppliedCoupon(null);
@@ -329,6 +350,7 @@ export default function PaymentsPage() {
   };
 
   const startPayment = async () => {
+    if (!pricing) return;
     setProcessing(true);
     setError('');
     setPaymentStatusError('');
@@ -415,15 +437,17 @@ export default function PaymentsPage() {
     }
   };
 
-  const activeCoupon = pricing.couponsEnabled ? appliedCoupon : null;
-  const finalPrice = calculatePayableRupees(pricing.basePriceRupees, Boolean(activeCoupon));
+  const activeCoupon = pricing?.couponsEnabled ? appliedCoupon : null;
+  const finalPrice = pricing
+    ? calculatePayableRupees(pricing.basePriceRupees, Boolean(activeCoupon))
+    : null;
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans flex flex-col antialiased">
       <DashboardNavbar />
 
       <AnimatePresence>
-        {couponSuccessVisible && activeCoupon && (
+        {couponSuccessVisible && activeCoupon && pricing && (
           <motion.div
             key={`coupon-success-${activeCoupon.code}`}
             initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -16, scale: 0.96 }}
@@ -504,39 +528,63 @@ export default function PaymentsPage() {
             </div>
 
             <div className="mt-5 flex items-baseline gap-2.5 border-t border-white/10 pt-4">
-              <span className="text-4xl font-black tracking-tight">₹{finalPrice}</span>
-              {activeCoupon && (
-                <span className="text-sm font-semibold text-slate-400 line-through">
-                  ₹{pricing.basePriceRupees}
-                </span>
+              {pricing && finalPrice !== null ? (
+                <>
+                  <span className="text-4xl font-black tracking-tight">₹{finalPrice}</span>
+                  {activeCoupon && (
+                    <span className="text-sm font-semibold text-slate-400 line-through">
+                      ₹{pricing.basePriceRupees}
+                    </span>
+                  )}
+                  <span className="text-xs font-medium text-slate-400">INR · One-time fee</span>
+                </>
+              ) : (
+                <div className="flex items-center gap-3 py-1" aria-label="Loading fee">
+                  <div className="h-9 w-20 animate-pulse rounded-lg bg-white/15" />
+                  <span className="text-xs font-medium text-slate-400">Loading current fee...</span>
+                </div>
               )}
-              <span className="text-xs font-medium text-slate-400">INR · One-time fee</span>
             </div>
           </div>
 
           <div className="space-y-6 p-6 sm:p-8">
             {/* Price Breakdown */}
             <div className="space-y-2.5 text-xs font-medium">
-              <div className="flex items-center justify-between text-slate-600">
-                <span>Certificate issuance fee</span>
-                <span className="font-semibold text-slate-900">₹{pricing.basePriceRupees}</span>
-              </div>
-              {pricing.couponsEnabled && (
-                <div className="flex items-center justify-between text-slate-600">
-                  <span>Coupon discount</span>
-                  <span className={activeCoupon ? 'font-bold text-emerald-600' : 'text-slate-400'}>
-                    {activeCoupon ? `−₹${pricing.couponDiscountRupees}` : '₹0'}
-                  </span>
+              {pricing && finalPrice !== null ? (
+                <>
+                  <div className="flex items-center justify-between text-slate-600">
+                    <span>Certificate issuance fee</span>
+                    <span className="font-semibold text-slate-900">₹{pricing.basePriceRupees}</span>
+                  </div>
+                  {pricing.couponsEnabled && (
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span>Coupon discount</span>
+                      <span className={activeCoupon ? 'font-bold text-emerald-600' : 'text-slate-400'}>
+                        {activeCoupon ? `−₹${pricing.couponDiscountRupees}` : '₹0'}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-sm font-extrabold text-slate-900">
+                    <span>Total payable</span>
+                    <span>₹{finalPrice}</span>
+                  </div>
+                </>
+              ) : (
+                <div className="space-y-2.5 py-1">
+                  <div className="flex items-center justify-between">
+                    <span className="h-3.5 w-36 animate-pulse rounded bg-slate-200" />
+                    <span className="h-3.5 w-12 animate-pulse rounded bg-slate-200" />
+                  </div>
+                  <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+                    <span className="h-4 w-24 animate-pulse rounded bg-slate-200" />
+                    <span className="h-4 w-12 animate-pulse rounded bg-slate-200" />
+                  </div>
                 </div>
               )}
-              <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-sm font-extrabold text-slate-900">
-                <span>Total payable</span>
-                <span>₹{finalPrice}</span>
-              </div>
             </div>
 
-            {/* Inline Promo / Coupon Code (shown only for 199 and 149 pricing modes) */}
-            {pricing.couponsEnabled && (
+            {/* Inline Promo / Coupon Code (shown only for 199 and 149 pricing modes after pricing loads) */}
+            {pricing?.couponsEnabled && (
               <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <label htmlFor="certificate-coupon" className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
@@ -613,7 +661,7 @@ export default function PaymentsPage() {
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
-            ) : paymentStatusLoading ? (
+            ) : paymentStatusLoading || !pricing || finalPrice === null ? (
               <div role="status" className="flex items-center justify-center gap-2 py-3 text-xs font-semibold text-slate-500">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 <span>Checking payment status...</span>

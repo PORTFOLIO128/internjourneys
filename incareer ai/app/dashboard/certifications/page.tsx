@@ -62,23 +62,37 @@ export default function CertificationsPage() {
   const [access, setAccess] = useState<StudentCertificateAccess | null>(null);
   const [historicalCertificate, setHistoricalCertificate] = useState(false);
   const [copiedVerifyLink, setCopiedVerifyLink] = useState(false);
-  const [pricing, setPricing] = useState<CertificatePricingConfig>(DEFAULT_CERTIFICATE_PRICING);
+  const [pricing, setPricing] = useState<CertificatePricingConfig | null>(null);
+
+  const loadLivePricing = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/payments/pricing?t=${Date.now()}`, {
+        cache: 'no-store',
+        headers: { Pragma: 'no-cache' },
+      });
+      if (!response.ok) throw new Error('Could not load pricing');
+      const data = await response.json() as CertificatePricingConfig;
+      if (typeof data?.basePriceRupees === 'number') {
+        setPricing(data);
+        return;
+      }
+    } catch {
+      // Fallback only if pricing endpoint is unreachable.
+    }
+    setPricing((prev) => prev ?? DEFAULT_CERTIFICATE_PRICING);
+  }, []);
 
   const fetchCertData = useCallback(async () => {
     try {
-      void fetch('/api/payments/pricing', { cache: 'no-store' })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data: CertificatePricingConfig | null) => {
-          if (data && typeof data.basePriceRupees === 'number') setPricing(data);
-        })
-        .catch(() => {});
-
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) throw new Error('Please sign in to view your certificate.');
 
       const enrollmentId = new URLSearchParams(window.location.search).get('enrollmentId');
       if (enrollmentId) {
-        const data = await getIssuedCertificateForEnrollment(enrollmentId);
+        const [data] = await Promise.all([
+          getIssuedCertificateForEnrollment(enrollmentId),
+          loadLivePricing(),
+        ]);
         if (!data) throw new Error('No issued certificate was found for this internship.');
 
         setAccess(null);
@@ -100,7 +114,10 @@ export default function CertificationsPage() {
       }
 
       setHistoricalCertificate(false);
-      const result = await issueCertificateForCurrentStudent();
+      const [result] = await Promise.all([
+        issueCertificateForCurrentStudent(),
+        loadLivePricing(),
+      ]);
       setAccess(result);
       if (!result.eligible || !result.certificate) {
         setCertificate(null);
@@ -132,11 +149,19 @@ export default function CertificationsPage() {
     } finally {
       setLoading(false);
     }
-  }, [authUser]);
+  }, [authUser, loadLivePricing]);
 
   useEffect(() => {
     void fetchCertData();
   }, [fetchCertData]);
+
+  useEffect(() => {
+    const handleFocus = () => {
+      void loadLivePricing();
+    };
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
+  }, [loadLivePricing]);
 
   const isVerified = certificate?.status === 'Verified'
     && (historicalCertificate || access?.eligible === true);
@@ -348,8 +373,10 @@ export default function CertificationsPage() {
                     <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
                       <CheckCircle2 className="h-3.5 w-3.5" /> Paid
                     </span>
-                  ) : (
+                  ) : pricing ? (
                     <span className="font-bold text-amber-700">{formatCertificatePriceSummary(pricing)}</span>
+                  ) : (
+                    <span className="h-3.5 w-20 animate-pulse rounded bg-slate-200" />
                   )}
                 </div>
               </div>
@@ -385,7 +412,7 @@ export default function CertificationsPage() {
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1D61FF] px-4 py-3.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#1650D4]"
                 >
                   <IndianRupee className="h-4 w-4" />
-                  <span>Proceed to Payment · ₹{pricing.basePriceRupees}</span>
+                  <span>{pricing ? `Proceed to Payment · ₹${pricing.basePriceRupees}` : 'Proceed to Payment'}</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               )}

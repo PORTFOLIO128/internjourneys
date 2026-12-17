@@ -144,7 +144,8 @@ test('admin payment control, student checkout, ChatGPT button, and popup video p
   assert.ok(adminPayments.includes('Apply Certificate Price'));
 
   const studentPayments = fs.readFileSync(path.join(__dirname, '../app/dashboard/payments/page.tsx'), 'utf-8');
-  assert.ok(studentPayments.includes('pricing.couponsEnabled'));
+  assert.ok(studentPayments.includes('pricing?.couponsEnabled'));
+  assert.ok(studentPayments.includes('useState<CertificatePricingConfig | null>(null)'));
   assert.ok(studentPayments.includes('expectedAmountRupees'));
   assert.ok(studentPayments.includes('order.pricingChanged'));
 
