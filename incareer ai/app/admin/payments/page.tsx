@@ -10,11 +10,21 @@ import {
   RotateCcw,
   Clock3,
   XCircle,
+  SlidersHorizontal,
+  TicketPercent,
+  CheckCircle2,
+  Loader2,
 } from 'lucide-react';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { AdminPayment } from '@/lib/types';
 import { getAdminPayments, updatePaymentStatus } from '@/lib/supabase/queries';
 import { errorMessage } from '@/lib/errorMessage';
+import { supabase } from '@/lib/supabase/client';
+import {
+  CERTIFICATE_PRICING_OPTIONS,
+  type CertificateBasePrice,
+  type CertificatePricingConfig,
+} from '@/lib/payments/coupon';
 
 type PaymentFilter = 'All' | AdminPayment['status'];
 const PAGE_SIZE = 50;
@@ -54,6 +64,72 @@ export default function AdminPaymentsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
+
+  const [pricingLoading, setPricingLoading] = useState(true);
+  const [pricingSaving, setPricingSaving] = useState(false);
+  const [activePricing, setActivePricing] = useState<CertificatePricingConfig | null>(null);
+  const [selectedPrice, setSelectedPrice] = useState<CertificateBasePrice>(199);
+  const [pricingError, setPricingError] = useState<string | null>(null);
+  const [pricingNotice, setPricingNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadPricing = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) return;
+        const response = await fetch('/api/admin/payment-settings', {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+          cache: 'no-store',
+        });
+        const result = await response.json() as { pricing?: CertificatePricingConfig; error?: string };
+        if (!response.ok || !result.pricing) {
+          throw new Error(result.error || 'Could not load payment control settings.');
+        }
+        if (active) {
+          setActivePricing(result.pricing);
+          setSelectedPrice(result.pricing.basePriceRupees);
+        }
+      } catch (err: unknown) {
+        if (active) setPricingError(errorMessage(err, 'Could not load payment control settings.'));
+      } finally {
+        if (active) setPricingLoading(false);
+      }
+    };
+    void loadPricing();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const savePricingSetting = async (priceToSave: CertificateBasePrice) => {
+    setPricingSaving(true);
+    setPricingError(null);
+    setPricingNotice(null);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error('Your administrator session expired. Please sign in again.');
+      const response = await fetch('/api/admin/payment-settings', {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ basePriceRupees: priceToSave }),
+      });
+      const result = await response.json() as { pricing?: CertificatePricingConfig; error?: string };
+      if (!response.ok || !result.pricing) {
+        throw new Error(result.error || 'Could not update payment pricing.');
+      }
+      setActivePricing(result.pricing);
+      setSelectedPrice(result.pricing.basePriceRupees);
+      setPricingNotice(`Live certificate fee updated to ${result.pricing.label}.`);
+    } catch (err: unknown) {
+      setPricingError(errorMessage(err, 'Could not update payment pricing.'));
+    } finally {
+      setPricingSaving(false);
+    }
+  };
 
   useEffect(() => {
     if (dateScope === 'exact' && !dateValue) {
@@ -148,6 +224,99 @@ export default function AdminPaymentsPage() {
           </div>
         }
       />
+
+      {/* Payment Control: Admin Certificate Price Tiers */}
+      <section aria-label="Payment control settings" className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-card sm:p-7 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-indigo-100 bg-indigo-50 text-indigo-600">
+              <SlidersHorizontal className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900">Payment Control · Certificate Price</h2>
+              <p className="text-xs font-medium text-slate-500 mt-0.5">
+                Choose one of the 4 live pricing modes. Changes apply safely to new checkouts without affecting in-flight payments.
+              </p>
+            </div>
+          </div>
+          {activePricing && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-700">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Live: ₹{activePricing.basePriceRupees}
+              {activePricing.couponsEnabled ? ` (₹${activePricing.couponDiscountRupees} OFF coupon)` : ' (No coupon)'}
+            </span>
+          )}
+        </div>
+
+        {pricingError && (
+          <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
+            {pricingError}
+          </div>
+        )}
+        {pricingNotice && (
+          <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-700">
+            {pricingNotice}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {CERTIFICATE_PRICING_OPTIONS.map((option) => {
+            const isSelected = selectedPrice === option.basePriceRupees;
+            const isLive = activePricing?.basePriceRupees === option.basePriceRupees;
+            return (
+              <button
+                key={option.basePriceRupees}
+                type="button"
+                disabled={pricingLoading || pricingSaving}
+                onClick={() => setSelectedPrice(option.basePriceRupees)}
+                className={`flex flex-col justify-between rounded-2xl border p-4 text-left transition-all ${
+                  isSelected
+                    ? 'border-indigo-600 bg-indigo-50/60 ring-2 ring-indigo-100'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                } disabled:opacity-60`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-2xl font-black tracking-tight text-slate-900">
+                      ₹{option.basePriceRupees}
+                    </span>
+                    {isLive && (
+                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                        Active
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-xs font-extrabold text-slate-800">{option.label}</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-500">{option.description}</p>
+                </div>
+                <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-1.5 text-[11px] font-bold">
+                  <TicketPercent className={`h-3.5 w-3.5 ${option.couponsEnabled ? 'text-indigo-600' : 'text-slate-400'}`} />
+                  <span className={option.couponsEnabled ? 'text-indigo-700' : 'text-slate-500'}>
+                    {option.couponsEnabled
+                      ? `Coupons give ₹${option.couponDiscountRupees} OFF`
+                      : 'Coupon box hidden'}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <p className="text-[11px] font-medium text-slate-500">
+            Existing creator coupons automatically apply ₹100 OFF at ₹199 or ₹50 OFF at ₹149, and stay hidden at ₹99 / ₹49.
+          </p>
+          <button
+            type="button"
+            disabled={pricingLoading || pricingSaving || activePricing?.basePriceRupees === selectedPrice}
+            onClick={() => void savePricingSetting(selectedPrice)}
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+          >
+            {pricingSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {pricingSaving ? 'Saving...' : 'Apply Certificate Price'}
+          </button>
+        </div>
+      </section>
 
       {/* Payment summary */}
       {error && (

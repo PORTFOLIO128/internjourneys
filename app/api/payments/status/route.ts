@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getCertificatePricingConfig } from '@/lib/payments/serverPricing';
 import { createServerSupabaseClient, createServiceRoleSupabaseClient } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
@@ -22,6 +23,7 @@ export async function GET(request: Request) {
     }
 
     const serviceClient = createServiceRoleSupabaseClient();
+    const pricing = await getCertificatePricingConfig(serviceClient);
     const { data: enrollment, error: enrollmentError } = await serviceClient
       .from('internship_enrollments')
       .select('id')
@@ -31,7 +33,7 @@ export async function GET(request: Request) {
       .maybeSingle();
     if (enrollmentError) throw enrollmentError;
     if (!enrollment) {
-      return NextResponse.json({ paymentCompleted: false, pendingPayment: false, orderIds: [] });
+      return NextResponse.json({ paymentCompleted: false, pendingPayment: false, orderIds: [], pricing });
     }
 
     const { data: completedPayment, error: completedPaymentError } = await serviceClient
@@ -48,7 +50,7 @@ export async function GET(request: Request) {
 
     if (completedPaymentError) throw completedPaymentError;
     if (completedPayment) {
-      return NextResponse.json({ paymentCompleted: true, pendingPayment: false });
+      return NextResponse.json({ paymentCompleted: true, pendingPayment: false, pricing });
     }
 
     const { data: unresolvedPayments, error: pendingPaymentError } = await serviceClient
@@ -66,6 +68,7 @@ export async function GET(request: Request) {
     if (pendingPaymentError) throw pendingPaymentError;
     return NextResponse.json({
       paymentCompleted: false,
+      pricing,
       orderIds: (unresolvedPayments || [])
         .map((payment) => payment.provider_order_id)
         .filter((orderId): orderId is string => Boolean(orderId)),

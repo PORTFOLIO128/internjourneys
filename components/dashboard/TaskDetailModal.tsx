@@ -1,16 +1,20 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, Download, Linkedin, Loader2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Download, Linkedin, Loader2, Youtube } from 'lucide-react';
 import { Task } from '@/lib/types';
 import { Modal } from '@/components/common/Modal';
+import { ChatGptIcon } from '@/components/common/ChatGptIcon';
+import { buildChatGptHelpUrl, buildChatGptTaskPrompt } from '@/lib/tasks/taskResources';
 import { useAuth } from '@/lib/authContext';
 import { createOfferLetterPdf, offerLetterFileName } from '@/utils/offerLetterGenerator';
 
 interface TaskDetailModalProps {
   task: Task;
+  domainName?: string;
   isOpen: boolean;
   onClose: () => void;
+  onOpenTutorial?: (task: Task) => void;
   onTaskSubmit?: (taskId: string, submissionUrl: string) => Promise<void> | void;
   onTaskComplete?: (taskId: string) => Promise<void> | void;
 }
@@ -24,8 +28,10 @@ function getErrorMessage(error: unknown) {
 
 export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   task,
+  domainName,
   isOpen,
   onClose,
+  onOpenTutorial,
   onTaskSubmit,
   onTaskComplete,
 }) => {
@@ -105,6 +111,36 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
         <p className="text-sm leading-relaxed text-slate-600">
           {task.shortDescription || task.description}
         </p>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {onOpenTutorial && (
+            <button
+              type="button"
+              onClick={() => onOpenTutorial(task)}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-extrabold text-rose-700 transition-colors hover:bg-rose-100"
+            >
+              <Youtube className="h-4 w-4 shrink-0" />
+              <span>Watch Task Tutorial</span>
+            </button>
+          )}
+          <a
+            href={buildChatGptHelpUrl(task, domainName || user?.domain)}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => {
+              const prompt = buildChatGptTaskPrompt(task, domainName || user?.domain);
+              try {
+                void navigator.clipboard?.writeText(prompt);
+              } catch {
+                // Clipboard write is best-effort.
+              }
+            }}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-800 transition-colors hover:bg-emerald-100"
+          >
+            <ChatGptIcon className="h-3.5 w-3.5 shrink-0" />
+            <span>Ask Help with ChatGPT</span>
+          </a>
+        </div>
 
         {error && (
           <p role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">

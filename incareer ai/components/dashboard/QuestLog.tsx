@@ -7,9 +7,11 @@ import { Task } from '@/lib/types';
 import { sortTasksBySequence } from '@/lib/taskOrdering';
 import { TaskCard } from './TaskCard';
 import { TaskDetailModal } from './TaskDetailModal';
+import { TaskTutorialModal } from './TaskTutorialModal';
 
 interface QuestLogProps {
   tasks: Task[];
+  domainName?: string;
   onTaskSubmit?: (taskId: string, submissionUrl: string) => void;
   onTaskComplete?: (taskId: string) => Promise<void> | void;
   openTaskId?: string | null;
@@ -18,6 +20,7 @@ interface QuestLogProps {
 
 export const QuestLog: React.FC<QuestLogProps> = ({
   tasks,
+  domainName,
   onTaskSubmit,
   onTaskComplete,
   openTaskId,
@@ -25,6 +28,7 @@ export const QuestLog: React.FC<QuestLogProps> = ({
 }) => {
   const [filter, setFilter] = useState<'all' | 'completed' | 'pending'>('all');
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [tutorialTask, setTutorialTask] = useState<Task | null>(null);
   const orderedTasks = sortTasksBySequence(tasks);
   const selectedTask = orderedTasks.find((task) => task.id === selectedTaskId) || null;
 
@@ -103,7 +107,9 @@ export const QuestLog: React.FC<QuestLogProps> = ({
             <TaskCard
               key={task.id}
               task={task}
+              domainName={domainName}
               onOpenDetails={(taskToOpen) => setSelectedTaskId(taskToOpen.id)}
+              onOpenTutorial={(taskToWatch) => setTutorialTask(taskToWatch)}
             />
           ))}
         </div>
@@ -152,12 +158,22 @@ export const QuestLog: React.FC<QuestLogProps> = ({
       {selectedTask && (
         <TaskDetailModal
           task={selectedTask}
+          domainName={domainName}
           isOpen={!!selectedTask}
           onClose={() => setSelectedTaskId(null)}
+          onOpenTutorial={(taskToWatch) => setTutorialTask(taskToWatch)}
           onTaskSubmit={onTaskSubmit}
           onTaskComplete={onTaskComplete}
         />
       )}
+
+      {/* In-App YouTube Video Tutorial Popup */}
+      <TaskTutorialModal
+        task={tutorialTask}
+        domainName={domainName}
+        isOpen={Boolean(tutorialTask)}
+        onClose={() => setTutorialTask(null)}
+      />
     </div>
   );
 };

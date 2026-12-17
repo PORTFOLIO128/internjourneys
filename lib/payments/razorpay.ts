@@ -1,8 +1,11 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import {
+  ALLOWED_CERTIFICATE_BASE_PRICES,
   CERTIFICATE_COUPON_DISCOUNT_RUPEES,
   CERTIFICATE_PRICE_RUPEES,
   COUPON_CERTIFICATE_PRICE_RUPEES,
+  calculatePayableRupees,
+  type CertificateBasePrice,
 } from '@/lib/payments/coupon';
 
 export const CERTIFICATE_FEE_RUPEES = CERTIFICATE_PRICE_RUPEES;
@@ -11,12 +14,15 @@ export const COUPON_CERTIFICATE_FEE_RUPEES = COUPON_CERTIFICATE_PRICE_RUPEES;
 export const COUPON_CERTIFICATE_FEE_PAIS = COUPON_CERTIFICATE_FEE_RUPEES * 100;
 export { CERTIFICATE_COUPON_DISCOUNT_RUPEES };
 
-export function getCertificateFeeRupees(hasCoupon: boolean) {
-  return hasCoupon ? COUPON_CERTIFICATE_FEE_RUPEES : CERTIFICATE_FEE_RUPEES;
+export function getCertificateFeeRupees(
+  hasCoupon: boolean,
+  basePriceRupees: CertificateBasePrice = CERTIFICATE_PRICE_RUPEES
+) {
+  return calculatePayableRupees(basePriceRupees, hasCoupon);
 }
 
 export function getRazorpayCertificateAmountPaise(amountRupees: number) {
-  if (![CERTIFICATE_FEE_RUPEES, COUPON_CERTIFICATE_FEE_RUPEES].includes(amountRupees)) {
+  if (!(ALLOWED_CERTIFICATE_BASE_PRICES as readonly number[]).includes(amountRupees)) {
     throw new Error('Certificate payment amount is invalid.');
   }
   return amountRupees * 100;

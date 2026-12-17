@@ -4,13 +4,22 @@ import React from 'react';
 import { Calendar, CheckCircle2, ArrowRight, Linkedin, Award, Clock3, BookOpen, Sparkles, Youtube } from 'lucide-react';
 import { Task } from '@/lib/types';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { ChatGptIcon } from '@/components/common/ChatGptIcon';
+import { buildChatGptHelpUrl, buildChatGptTaskPrompt } from '@/lib/tasks/taskResources';
 
 interface TaskCardProps {
   task: Task;
+  domainName?: string;
   onOpenDetails?: (task: Task) => void;
+  onOpenTutorial?: (task: Task) => void;
 }
 
-export const TaskCard: React.FC<TaskCardProps> = ({ task, onOpenDetails }) => {
+export const TaskCard: React.FC<TaskCardProps> = ({
+  task,
+  domainName,
+  onOpenDetails,
+  onOpenTutorial,
+}) => {
   const isCompleted = task.status === 'Completed';
   const isOfferLetterTask = task.taskSlug === 'download-and-share-offer-letter';
   const isUnderReview = task.internshipStatus === 'VERIFICATION_PENDING' || task.internshipStatus === 'SUBMITTED';
@@ -30,7 +39,17 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onOpenDetails }) => {
     : task.isCertificateTask || task.iconType === 'cert'
       ? 'text-violet-800'
       : 'text-slate-900';
-  const tutorialUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${task.title} English tutorial`)}`;
+  const chatGptUrl = buildChatGptHelpUrl(task, domainName);
+
+  const handleOpenChatGpt = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.stopPropagation();
+    const prompt = buildChatGptTaskPrompt(task, domainName);
+    try {
+      void navigator.clipboard?.writeText(prompt);
+    } catch {
+      // Clipboard write is best-effort alongside URL auto-fill.
+    }
+  };
 
   return (
     <div
@@ -113,16 +132,30 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onOpenDetails }) => {
           {task.shortDescription || task.description}
         </p>
 
-        <a
-          href={tutorialUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(event) => event.stopPropagation()}
-          className="mb-4 inline-flex min-h-9 w-fit items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-extrabold text-rose-700 transition-colors hover:bg-rose-100"
-        >
-          <Youtube className="h-4 w-4 fill-current" />
-          Watch Task Tutorial
-        </a>
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpenTutorial?.(task);
+            }}
+            className="inline-flex min-h-9 w-fit items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-extrabold text-rose-700 transition-colors hover:bg-rose-100"
+          >
+            <Youtube className="h-4 w-4 shrink-0" />
+            <span>Watch Task Tutorial</span>
+          </button>
+
+          <a
+            href={chatGptUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={handleOpenChatGpt}
+            className="inline-flex min-h-9 w-fit items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-extrabold text-emerald-800 transition-colors hover:bg-emerald-100"
+          >
+            <ChatGptIcon className="h-3.5 w-3.5 shrink-0" />
+            <span>Ask Help with ChatGPT</span>
+          </a>
+        </div>
 
         {task.keyFeatures && task.keyFeatures.length > 0 && (
           <div className="mb-3">

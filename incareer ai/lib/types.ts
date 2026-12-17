@@ -6,6 +6,8 @@ export interface Task {
   id: string;
   taskId?: string;
   taskSlug?: string;
+  domainName?: string;
+  domainSlug?: string;
   taskNumber: number | string;
   title: string;
   dueDate: string;

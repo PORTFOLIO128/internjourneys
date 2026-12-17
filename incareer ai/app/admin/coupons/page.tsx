@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Check, ChevronLeft, ChevronRight, Pencil, Plus, TicketPercent } from 'lucide-react';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { supabase } from '@/lib/supabase/client';
+import { DEFAULT_CERTIFICATE_PRICING, type CertificatePricingConfig } from '@/lib/payments/coupon';
 
 interface Coupon {
   id: string;
@@ -51,6 +52,7 @@ export default function AdminCouponsPage() {
   const [isActive, setIsActive] = useState(true);
   const [details, setDetails] = useState<CouponDetails | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
+  const [pricing, setPricing] = useState<CertificatePricingConfig>(DEFAULT_CERTIFICATE_PRICING);
 
   const loadCoupons = useCallback(async () => {
     setLoading(true);
@@ -73,6 +75,12 @@ export default function AdminCouponsPage() {
 
   useEffect(() => {
     void loadCoupons();
+    void fetch('/api/payments/pricing', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: CertificatePricingConfig | null) => {
+        if (data && typeof data.basePriceRupees === 'number') setPricing(data);
+      })
+      .catch(() => {});
   }, [loadCoupons]);
 
   const loadDetails = async (id: string, page = 1) => {
@@ -157,6 +165,16 @@ export default function AdminCouponsPage() {
         title="Coupons"
         subtitle="Manage creator codes and track verified certificate payments attributed to each code."
       />
+
+      <div className={`rounded-2xl border px-4 py-3 text-xs font-semibold ${
+        pricing.couponsEnabled
+          ? 'border-indigo-200 bg-indigo-50 text-indigo-800'
+          : 'border-amber-200 bg-amber-50 text-amber-800'
+      }`}>
+        {pricing.couponsEnabled
+          ? `Active Pricing Mode: ₹${pricing.basePriceRupees} — All active coupon codes currently give ₹${pricing.couponDiscountRupees} OFF (₹${pricing.discountedPriceRupees} final).`
+          : `Active Pricing Mode: ₹${pricing.basePriceRupees} (No Coupon Code) — The coupon input is currently hidden from students; your coupon codes remain saved for when you switch back to ₹199 or ₹149.`}
+      </div>
 
       {error && <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-700">{error}</p>}
       {notice && <p role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-700">{notice}</p>}

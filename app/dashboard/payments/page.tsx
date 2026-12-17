@@ -18,7 +18,11 @@ import {
 import Link from 'next/link';
 import { useAuth } from '@/lib/authContext';
 import { supabase } from '@/lib/supabase/client';
-import { CERTIFICATE_COUPON_DISCOUNT_RUPEES, CERTIFICATE_PRICE_RUPEES } from '@/lib/payments/coupon';
+import {
+  DEFAULT_CERTIFICATE_PRICING,
+  calculatePayableRupees,
+  type CertificatePricingConfig,
+} from '@/lib/payments/coupon';
 
 declare global {
   interface Window {
@@ -129,6 +133,7 @@ export default function PaymentsPage() {
   const [paymentStatusError, setPaymentStatusError] = useState('');
   const [paymentCompleted, setPaymentCompleted] = useState(false);
   const [providerPaymentPending, setProviderPaymentPending] = useState(false);
+  const [pricing, setPricing] = useState<CertificatePricingConfig>(DEFAULT_CERTIFICATE_PRICING);
   const [pendingVerification, setPendingVerification] = useState<{
     response: RazorpaySuccessResponse;
     accessToken: string;
@@ -141,6 +146,15 @@ export default function PaymentsPage() {
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
       if (!session) {
+        try {
+          const pricingResponse = await fetch('/api/payments/pricing', { cache: 'no-store' });
+          if (pricingResponse.ok) {
+            const livePricing = await pricingResponse.json() as CertificatePricingConfig;
+            setPricing(livePricing);
+          }
+        } catch {
+          // Keep default pricing fallback when unauthenticated pricing lookup fails.
+        }
         setPaymentCompleted(false);
         setPaymentStatusLoading(false);
         return;
@@ -153,9 +167,20 @@ export default function PaymentsPage() {
       const status = await statusResponse.json() as {
         paymentCompleted?: boolean;
         orderIds?: string[];
+        pricing?: CertificatePricingConfig;
         error?: string;
       };
       if (!statusResponse.ok) throw new Error(status.error || 'Could not check payment status.');
+
+      if (status.pricing) {
+        setPricing(status.pricing);
+        if (!status.pricing.couponsEnabled) {
+          setAppliedCoupon(null);
+          setCouponCode('');
+          setCouponError('');
+          setCouponSuccessVisible(false);
+        }
+      }
 
       if (status.paymentCompleted) {
         setPaymentCompleted(true);
@@ -271,6 +296,7 @@ export default function PaymentsPage() {
   };
 
   const applyCoupon = async () => {
+    if (!pricing.couponsEnabled) return;
     setCouponLoading(true);
     setCouponError('');
     setAppliedCoupon(null);
@@ -317,9 +343,26 @@ export default function PaymentsPage() {
           Authorization: `Bearer ${session.access_token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ couponCode: appliedCoupon?.code }),
+        body: JSON.stringify({
+          couponCode: pricing.couponsEnabled ? appliedCoupon?.code : undefined,
+          expectedAmountRupees: finalPrice,
+        }),
       });
-      const order = await orderResponse.json() as RazorpayOrderResponse & { error?: string };
+      const order = await orderResponse.json() as RazorpayOrderResponse & {
+        error?: string;
+        pricingChanged?: boolean;
+        pricing?: CertificatePricingConfig;
+      };
+      if (orderResponse.status === 409 && order.pricingChanged && order.pricing) {
+        setPricing(order.pricing);
+        if (!order.pricing.couponsEnabled) {
+          setAppliedCoupon(null);
+          setCouponCode('');
+          setCouponError('');
+          setCouponSuccessVisible(false);
+        }
+        throw new Error(order.error || 'Certificate pricing was updated. Please review the refreshed amount and try again.');
+      }
       if (!orderResponse.ok) throw new Error(order.error || 'Could not start payment.');
 
       const scriptLoaded = await loadRazorpayCheckout();
@@ -372,18 +415,17 @@ export default function PaymentsPage() {
     }
   };
 
-  const finalPrice = appliedCoupon
-    ? CERTIFICATE_PRICE_RUPEES - CERTIFICATE_COUPON_DISCOUNT_RUPEES
-    : CERTIFICATE_PRICE_RUPEES;
+  const activeCoupon = pricing.couponsEnabled ? appliedCoupon : null;
+  const finalPrice = calculatePayableRupees(pricing.basePriceRupees, Boolean(activeCoupon));
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans flex flex-col antialiased">
       <DashboardNavbar />
 
       <AnimatePresence>
-        {couponSuccessVisible && appliedCoupon && (
+        {couponSuccessVisible && activeCoupon && (
           <motion.div
-            key={`coupon-success-${appliedCoupon.code}`}
+            key={`coupon-success-${activeCoupon.code}`}
             initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -16, scale: 0.96 }}
             animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.96 }}
@@ -407,10 +449,10 @@ export default function PaymentsPage() {
               <div className="min-w-0 flex-1">
                 <p className="font-extrabold text-emerald-800">Coupon Applied</p>
                 <p className="mt-0.5 text-sm font-bold text-slate-800">
-                  ₹{CERTIFICATE_COUPON_DISCOUNT_RUPEES} OFF with {appliedCoupon.code}
+                  ₹{pricing.couponDiscountRupees} OFF with {activeCoupon.code}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Total payable is now ₹{CERTIFICATE_PRICE_RUPEES - CERTIFICATE_COUPON_DISCOUNT_RUPEES}.
+                  Total payable is now ₹{pricing.discountedPriceRupees}.
                 </p>
               </div>
               <button
@@ -463,9 +505,9 @@ export default function PaymentsPage() {
 
             <div className="mt-5 flex items-baseline gap-2.5 border-t border-white/10 pt-4">
               <span className="text-4xl font-black tracking-tight">₹{finalPrice}</span>
-              {appliedCoupon && (
+              {activeCoupon && (
                 <span className="text-sm font-semibold text-slate-400 line-through">
-                  ₹{CERTIFICATE_PRICE_RUPEES}
+                  ₹{pricing.basePriceRupees}
                 </span>
               )}
               <span className="text-xs font-medium text-slate-400">INR · One-time fee</span>
@@ -477,71 +519,75 @@ export default function PaymentsPage() {
             <div className="space-y-2.5 text-xs font-medium">
               <div className="flex items-center justify-between text-slate-600">
                 <span>Certificate issuance fee</span>
-                <span className="font-semibold text-slate-900">₹{CERTIFICATE_PRICE_RUPEES}</span>
+                <span className="font-semibold text-slate-900">₹{pricing.basePriceRupees}</span>
               </div>
-              <div className="flex items-center justify-between text-slate-600">
-                <span>Coupon discount</span>
-                <span className={appliedCoupon ? 'font-bold text-emerald-600' : 'text-slate-400'}>
-                  {appliedCoupon ? `−₹${CERTIFICATE_COUPON_DISCOUNT_RUPEES}` : '₹0'}
-                </span>
-              </div>
+              {pricing.couponsEnabled && (
+                <div className="flex items-center justify-between text-slate-600">
+                  <span>Coupon discount</span>
+                  <span className={activeCoupon ? 'font-bold text-emerald-600' : 'text-slate-400'}>
+                    {activeCoupon ? `−₹${pricing.couponDiscountRupees}` : '₹0'}
+                  </span>
+                </div>
+              )}
               <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-sm font-extrabold text-slate-900">
                 <span>Total payable</span>
                 <span>₹{finalPrice}</span>
               </div>
             </div>
 
-            {/* Inline Promo / Coupon Code */}
-            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <label htmlFor="certificate-coupon" className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
-                  <Tag className="h-3.5 w-3.5 text-slate-400" />
-                  <span>Promo / Coupon Code</span>
-                </label>
-                {appliedCoupon && (
-                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
-                    ₹{CERTIFICATE_COUPON_DISCOUNT_RUPEES} OFF Active
-                  </span>
+            {/* Inline Promo / Coupon Code (shown only for 199 and 149 pricing modes) */}
+            {pricing.couponsEnabled && (
+              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="certificate-coupon" className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                    <Tag className="h-3.5 w-3.5 text-slate-400" />
+                    <span>Promo / Coupon Code</span>
+                  </label>
+                  {activeCoupon && (
+                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                      ₹{pricing.couponDiscountRupees} OFF Active
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex gap-2">
+                  <input
+                    id="certificate-coupon"
+                    value={couponCode}
+                    onChange={(event) => {
+                      setCouponCode(event.target.value);
+                      setAppliedCoupon(null);
+                      setCouponError('');
+                      setCouponSuccessVisible(false);
+                    }}
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    maxLength={40}
+                    placeholder="Enter coupon code"
+                    disabled={processing || couponLoading || checkoutOpen || paymentCompleted}
+                    className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 disabled:opacity-60"
+                  />
+                  <button
+                    type="button"
+                    onClick={applyCoupon}
+                    disabled={processing || couponLoading || checkoutOpen || paymentCompleted || !couponCode.trim()}
+                    className="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                  >
+                    {couponLoading ? 'Checking…' : activeCoupon ? 'Applied' : 'Apply'}
+                  </button>
+                </div>
+                {activeCoupon && (
+                  <p role="status" className="text-xs font-semibold text-emerald-700">
+                    Coupon {activeCoupon.code} applied — you saved ₹{pricing.couponDiscountRupees}.
+                  </p>
+                )}
+                {couponError && (
+                  <p role="alert" className="text-xs font-semibold text-rose-700">
+                    {couponError}
+                  </p>
                 )}
               </div>
-
-              <div className="flex gap-2">
-                <input
-                  id="certificate-coupon"
-                  value={couponCode}
-                  onChange={(event) => {
-                    setCouponCode(event.target.value);
-                    setAppliedCoupon(null);
-                    setCouponError('');
-                    setCouponSuccessVisible(false);
-                  }}
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  maxLength={40}
-                  placeholder="Enter coupon code"
-                  disabled={processing || couponLoading || checkoutOpen || paymentCompleted}
-                  className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 disabled:opacity-60"
-                />
-                <button
-                  type="button"
-                  onClick={applyCoupon}
-                  disabled={processing || couponLoading || checkoutOpen || paymentCompleted || !couponCode.trim()}
-                  className="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
-                >
-                  {couponLoading ? 'Checking…' : appliedCoupon ? 'Applied' : 'Apply'}
-                </button>
-              </div>
-              {appliedCoupon && (
-                <p role="status" className="text-xs font-semibold text-emerald-700">
-                  Coupon {appliedCoupon.code} applied — you saved ₹{CERTIFICATE_COUPON_DISCOUNT_RUPEES}.
-                </p>
-              )}
-              {couponError && (
-                <p role="alert" className="text-xs font-semibold text-rose-700">
-                  {couponError}
-                </p>
-              )}
-            </div>
+            )}
 
             {error && (
               <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">

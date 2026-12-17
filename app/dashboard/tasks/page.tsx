@@ -7,8 +7,10 @@ import { Task } from '@/lib/types';
 import { Search, CalendarDays, Loader2 } from 'lucide-react';
 import { completeOfferLetterSharingTask, getStudentTasks, submitStudentTask } from '@/lib/supabase/queries';
 import { errorMessage } from '@/lib/errorMessage';
+import { useAuth } from '@/lib/authContext';
 
 export default function TasksPage() {
+  const { user } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -120,7 +122,12 @@ export default function TasksPage() {
             </button>
           </div>
         ) : (
-          <QuestLog tasks={filteredTasks} onTaskSubmit={handleTaskSubmit} onTaskComplete={handleTaskComplete} />
+          <QuestLog
+            tasks={filteredTasks}
+            domainName={user?.domain}
+            onTaskSubmit={handleTaskSubmit}
+            onTaskComplete={handleTaskComplete}
+          />
         )}
       </main>
     </div>

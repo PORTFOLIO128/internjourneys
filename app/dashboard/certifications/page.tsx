@@ -36,6 +36,11 @@ import {
 import { certificateVerificationUrl } from '@/utils/certificateVerificationUrl';
 import type { StudentCertificateAccess } from '@/lib/types';
 import certificateTemplate from '@/assets/finalcert.png';
+import {
+  DEFAULT_CERTIFICATE_PRICING,
+  formatCertificatePriceSummary,
+  type CertificatePricingConfig,
+} from '@/lib/payments/coupon';
 
 function errorMessage(error: unknown, fallback: string) {
   if (error instanceof Error) return error.message;
@@ -57,9 +62,17 @@ export default function CertificationsPage() {
   const [access, setAccess] = useState<StudentCertificateAccess | null>(null);
   const [historicalCertificate, setHistoricalCertificate] = useState(false);
   const [copiedVerifyLink, setCopiedVerifyLink] = useState(false);
+  const [pricing, setPricing] = useState<CertificatePricingConfig>(DEFAULT_CERTIFICATE_PRICING);
 
   const fetchCertData = useCallback(async () => {
     try {
+      void fetch('/api/payments/pricing', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: CertificatePricingConfig | null) => {
+          if (data && typeof data.basePriceRupees === 'number') setPricing(data);
+        })
+        .catch(() => {});
+
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) throw new Error('Please sign in to view your certificate.');
 
@@ -336,7 +349,7 @@ export default function CertificationsPage() {
                       <CheckCircle2 className="h-3.5 w-3.5" /> Paid
                     </span>
                   ) : (
-                    <span className="font-bold text-amber-700">₹199 (₹99 w/ coupon)</span>
+                    <span className="font-bold text-amber-700">{formatCertificatePriceSummary(pricing)}</span>
                   )}
                 </div>
               </div>
@@ -372,7 +385,7 @@ export default function CertificationsPage() {
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1D61FF] px-4 py-3.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#1650D4]"
                 >
                   <IndianRupee className="h-4 w-4" />
-                  <span>Proceed to Payment · ₹199</span>
+                  <span>Proceed to Payment · ₹{pricing.basePriceRupees}</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               )}

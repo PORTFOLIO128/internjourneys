@@ -213,6 +213,7 @@ export default function DashboardPage() {
         ) : (
           <QuestLog
             tasks={tasks}
+            domainName={user?.domain}
             onTaskSubmit={handleTaskSubmit}
             onTaskComplete={handleTaskComplete}
             openTaskId={forcedOpenTaskId}

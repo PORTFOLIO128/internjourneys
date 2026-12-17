@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient, createServiceRoleSupabaseClient } from '@/lib/supabase/server';
 import { normalizeCouponCode } from '@/lib/payments/coupon';
+import { getCertificatePricingConfig } from '@/lib/payments/serverPricing';
 import {
   getCertificateFeeRupees,
   getRazorpayCertificateAmountPaise,
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = await request.json() as { couponCode?: unknown };
+    const body = await request.json() as { couponCode?: unknown; expectedAmountRupees?: unknown };
     if (body.couponCode !== undefined && body.couponCode !== null && typeof body.couponCode !== 'string') {
       return NextResponse.json({ error: 'Enter a valid coupon code.' }, { status: 400 });
     }
@@ -83,8 +84,9 @@ export async function POST(request: Request) {
     }
 
     const serviceSupabase = createServiceRoleSupabaseClient();
+    const pricing = await getCertificatePricingConfig(serviceSupabase);
     let coupon: { id: string; code: string; creator_name: string } | null = null;
-    if (couponCode) {
+    if (couponCode && pricing.couponsEnabled) {
       const { data: activeCoupon, error: couponError } = await serviceSupabase
         .from('certificate_coupons')
         .select('id, code, creator_name, is_active')
@@ -95,6 +97,21 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'This coupon code is invalid or inactive.' }, { status: 400 });
       }
       coupon = activeCoupon;
+    }
+
+    const amountRupees = getCertificateFeeRupees(Boolean(coupon), pricing.basePriceRupees);
+    if (body.expectedAmountRupees !== undefined && body.expectedAmountRupees !== null) {
+      const expectedFromClient = Number(body.expectedAmountRupees);
+      if (!Number.isFinite(expectedFromClient) || expectedFromClient !== amountRupees) {
+        return NextResponse.json(
+          {
+            error: `Certificate pricing is currently ₹${amountRupees}. We updated your checkout summary—please review and click Pay again.`,
+            pricingChanged: true,
+            pricing,
+          },
+          { status: 409 }
+        );
+      }
     }
 
     const { data: enrollment, error: enrollmentError } = await serviceSupabase
@@ -195,7 +212,6 @@ export async function POST(request: Request) {
 
     const receipt = `cert-${user.id.slice(0, 8)}-${Date.now().toString().slice(-8)}`;
     stage = 'creating the Razorpay order';
-    const amountRupees = getCertificateFeeRupees(Boolean(coupon));
     const amountPaise = amountRupees * 100;
     const order = await createRazorpayOrder(receipt, amountPaise);
 

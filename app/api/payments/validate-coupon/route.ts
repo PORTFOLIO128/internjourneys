@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { normalizeCouponCode } from '@/lib/payments/coupon';
+import { getCertificatePricingConfig } from '@/lib/payments/serverPricing';
 import { createServerSupabaseClient, createServiceRoleSupabaseClient } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
@@ -35,6 +36,14 @@ export async function POST(request: Request) {
     }
 
     const serviceClient = createServiceRoleSupabaseClient();
+    const pricing = await getCertificatePricingConfig(serviceClient);
+    if (!pricing.couponsEnabled) {
+      return NextResponse.json(
+        { error: `Coupons are not applicable when the certificate fee is ₹${pricing.basePriceRupees}.` },
+        { status: 400 }
+      );
+    }
+
     const { data: coupon, error: couponError } = await serviceClient
       .from('certificate_coupons')
       .select('id, code, is_active')
@@ -45,7 +54,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'This coupon code is invalid or inactive.' }, { status: 400 });
     }
 
-    return NextResponse.json({ code: coupon.code, valid: true });
+    return NextResponse.json({
+      code: coupon.code,
+      valid: true,
+      discountRupees: pricing.couponDiscountRupees,
+      finalPriceRupees: pricing.discountedPriceRupees,
+      pricing,
+    });
   } catch (error) {
     console.error('Could not validate certificate coupon:', error);
     return NextResponse.json({ error: 'Could not validate this coupon. Please try again.' }, { status: 500 });

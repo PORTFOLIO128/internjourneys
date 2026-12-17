@@ -147,7 +147,7 @@ export async function getStudentTasks() {
 
   const { data: enrollment, error: enrollmentError } = await supabase
     .from('internship_enrollments')
-    .select('id')
+    .select('id, domains(name, slug)')
     .eq('student_id', session.user.id)
     .order('created_at', { ascending: false })
     .limit(1)
@@ -156,6 +156,9 @@ export async function getStudentTasks() {
   if (enrollmentError) throw enrollmentError;
   if (!enrollment) return [];
 
+  const enrollmentDomains = (enrollment as { domains?: { name?: string; slug?: string } | Array<{ name?: string; slug?: string }> | null }).domains;
+  const activeDomain = Array.isArray(enrollmentDomains) ? enrollmentDomains[0] : enrollmentDomains;
+
   const { data, error } = await supabase
     .from('student_tasks')
     .select('*, tasks(*)')
@@ -163,7 +166,13 @@ export async function getStudentTasks() {
     .order('created_at', { ascending: true });
 
   if (error) throw error;
-  return sortTasksBySequence(((data || []) as StudentTaskRow[]).map(mapStudentTask));
+  return sortTasksBySequence(
+    ((data || []) as StudentTaskRow[]).map((row) => ({
+      ...mapStudentTask(row),
+      domainName: activeDomain?.name || undefined,
+      domainSlug: activeDomain?.slug || undefined,
+    }))
+  );
 }
 
 export async function submitStudentTask(studentTaskId: string, submission: { url?: string; text?: string }) {

@@ -26,6 +26,10 @@ import {
 import type { StudentCertificateAccess } from '@/lib/types';
 import type { DomainRow } from '@/lib/supabase/types';
 import { useAuth } from '@/lib/authContext';
+import {
+  DEFAULT_CERTIFICATE_PRICING,
+  type CertificatePricingConfig,
+} from '@/lib/payments/coupon';
 
 export default function StudentInternshipsPage() {
   const router = useRouter();
@@ -36,15 +40,21 @@ export default function StudentInternshipsPage() {
   const [loading, setLoading] = useState(true);
   const [submittingDomainId, setSubmittingDomainId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [pricing, setPricing] = useState<CertificatePricingConfig>(DEFAULT_CERTIFICATE_PRICING);
 
   const loadPage = useCallback(async () => {
     setLoading(true);
     try {
-      const [studentInternships, activeDomains, access] = await Promise.all([
+      const [studentInternships, activeDomains, access, pricingRes] = await Promise.all([
         getStudentInternships(),
         getActiveDomains(),
         issueCertificateForCurrentStudent(),
+        fetch('/api/payments/pricing', { cache: 'no-store' }).catch(() => null),
       ]);
+      if (pricingRes && pricingRes.ok) {
+        const livePricing = await pricingRes.json() as CertificatePricingConfig;
+        if (typeof livePricing.basePriceRupees === 'number') setPricing(livePricing);
+      }
       setInternships(studentInternships);
       setDomains(activeDomains);
       setCertificateAccess(access);
@@ -99,7 +109,7 @@ export default function StudentInternshipsPage() {
       complete: certificateAccess?.tasks_complete === true && requiredTaskCount > 0,
     },
     {
-      title: 'Pay ₹199 for this domain',
+      title: `Pay ₹${pricing.basePriceRupees} for this domain`,
       detail: 'The certificate fee is charged separately for each domain',
       complete: certificateAccess?.payment_completed === true,
     },
@@ -123,7 +133,9 @@ export default function StudentInternshipsPage() {
               <p className="text-xs font-extrabold uppercase tracking-wide text-blue-700">Student workspace</p>
               <h1 className="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">My Internships</h1>
               <p className="mt-2 max-w-2xl text-sm text-slate-600">
-                Finish your current domain, pay its ₹199 certificate fee, or enter a valid coupon code for ₹100 off (₹99 total), and receive your certificate to unlock another domain. No application or admin approval is needed.
+                {pricing.couponsEnabled
+                  ? `Finish your current domain, pay its ₹${pricing.basePriceRupees} certificate fee, or enter a valid coupon code for ₹${pricing.couponDiscountRupees} off (₹${pricing.discountedPriceRupees} total), and receive your certificate to unlock another domain. No application or admin approval is needed.`
+                  : `Finish your current domain, pay its ₹${pricing.basePriceRupees} certificate fee, and receive your certificate to unlock another domain. No application or admin approval is needed.`}
               </p>
             </div>
           </div>
